@@ -358,6 +358,36 @@ def test_registry_reproduces_golden_state_keys_for_washer_dryer_awm_m64_25():
     )
 
 
+def test_registry_reproduces_golden_state_keys_for_washer_wf90f53adsa5():
+    """AWM-US-M64-25-WF90 / WF90F53ADSA5 washer, added with an OwnerPSK (issue #435)."""
+    from tests.conftest import _load_device
+
+    name = "washer_wf90f53adsa5"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(
+        name, _load_device(name), device_types=("oic.wk.d", "oic.d.washer")
+    )
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_dryer_dv90f53aesac():
+    """AWM-US-M64-25-DV90 / DV90F53AESAC dryer, added with an OwnerPSK (issue #435)."""
+    from tests.conftest import _load_device
+
+    name = "dryer_dv90f53aesac"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(name, _load_device(name), device_types=("oic.wk.d", "oic.d.dryer"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
 def test_registry_reproduces_golden_state_keys_for_airconditioner():
     from tests.conftest import _load_device
 
@@ -2184,6 +2214,29 @@ def test_registry_reproduces_golden_state_keys_for_oven_nv75n_dual_cook():
     )
 
 
+def test_registry_reproduces_golden_state_keys_for_oven_nv7000bs_dual_cook():
+    """The NV7000BS/EUB Dual Cook wall oven: its lower cavity lists only
+    Lower* modes (no defaultMode, modeSpec or description), so the divider
+    sensor appears only because the mode list names the cavity."""
+    name = "oven_nv7000bs_dual_cook"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, ("oic.wk.d", "oic.d.oven"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_oven_nv7000bs_dual_cook_divided():
+    """The same NV7000BS/EUB with its divider inserted: both cavities then
+    name themselves, and the entity set matches the divider-out capture."""
+    name = "oven_nv7000bs_dual_cook_divided"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, ("oic.wk.d", "oic.d.oven"))
+    assert set(state_keys) == set(golden["state_keys"])
+
+
 def test_registry_reproduces_golden_state_keys_for_range_nx58k7850ss():
     """The issue #624 Flex Duo gas range: its lower cavity is an indexed
     subdevice, and both cavities report the oven's diagnosisStart shape,
@@ -2499,3 +2552,36 @@ def test_registry_reproduces_golden_state_keys_for_monitor_ls27c902p():
         name, _load_device(name), device_types=("oic.wk.d", "x.com.st.d.monitor")
     )
     assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_flexdry_upper_section_binds_its_connection_flag():
+    """#906: the upper section's /connected/vs/0 left the coverage repair open."""
+    from custom_components.localthings.registry.adapter import flatten
+    from custom_components.localthings.registry.by_type import resolve
+    from custom_components.localthings.registry.discovery import discover
+    from tests.conftest import _load_device
+
+    resources = _load_device("flexdry_topload")
+    registry = resolve(resources)
+    assert registry is not None and registry.name == "flexdry"
+    unbound: list[str] = []
+    bound = discover(
+        resources, registry.capabilities, registry.pattern_capabilities, log=unbound.append
+    )
+
+    assert unbound == []
+    assert flatten(bound, resources)["cloud_connected"] is True
+
+
+def test_registry_reproduces_golden_state_keys_for_soundbar_q800a():
+    """Selected Q800A channel resource, routed by its OCF device type."""
+    from tests.conftest import _load_device
+
+    resources = _load_device("soundbar_q800a")
+    golden = json.loads((GOLDEN / "soundbar_q800a.json").read_text())
+    assert (
+        _new_state_keys(
+            "soundbar_q800a", resources, device_types=("oic.wk.d", "oic.d.networkaudio")
+        )
+        == golden["state_keys"]
+    )

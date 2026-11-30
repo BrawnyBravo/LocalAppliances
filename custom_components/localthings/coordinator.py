@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import functools
 import logging
+import math
 import threading
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -71,7 +72,7 @@ from .credentials import (
     check_device_binding,
     requires_authenticated_device_id,
 )
-from .devices import set_via_device
+from .devices import device_info_get, device_info_set, device_info_with, set_via_device
 from .learned import LEARNABLE, LearnedModes, persist
 from .observe import GRACE_PERIOD_S, MODE_OBSERVE, MODE_POLL, ObserveManager
 from .playback import PlaybackController
@@ -90,6 +91,7 @@ from .registry.capabilities.common import (
     remote_control_required_for_write,
 )
 from .registry.capabilities.laundry import cycle_options
+from .registry.capabilities.washer import ai_energy_renewal_due
 from .registry.discovery import BoundEntity
 from .registry.encode import from_json_safe, json_safe
 from .registry.entities import ClimateDesc, RemoteDesc
@@ -123,6 +125,7 @@ from .transport import (
     OvenStartUnconfirmed,
     Transport,
     create_transport,
+    earlier_hosts,
     is_not_started,
 )
 from .transport import local_source_port as _local_source_port
@@ -160,6 +163,25 @@ def mode_spec_store(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict[str, 
     """This entry's last modeSpec with entries, per actual mode href (#600);
     see cook.with_cached_specs."""
     return Store(hass, _MODE_SPEC_STORE_VERSION, f"{DOMAIN}.{entry.entry_id}.mode_specs")
+
+
+_LAST_STATE_VERSION = 1
+
+
+def last_state_store(hass: HomeAssistant, entry: ConfigEntry) -> Store[dict[str, Any]]:
+    """The live state as it stood when this entry last closed; see
+    LocalThingsCoordinator.async_restore_off_state."""
+    return Store(hass, _LAST_STATE_VERSION, f"{DOMAIN}.{entry.entry_id}.last_state")
+
+
+def _powered_off(resources: dict[str, dict]) -> bool:
+    """Whether these reps have the appliance off, read from the same resource
+    the power entity binds to (POWER_GENERIC first, then POWER_VS_FALLBACK)."""
+    generic = resources.get("/power/0")
+    if generic is not None and "value" in generic:
+        return generic["value"] is False
+    power = (resources.get("/power/vs/0") or {}).get("x.com.samsung.da.power")
+    return isinstance(power, str) and power.lower() == "off"
 
 
 class _NoOpDescriptor:
@@ -636,6 +658,13 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._dormant_backoff: dict[str, int] = {}
         self._snapshot_store = snapshot_store(hass, entry)
         self._mode_spec_store = mode_spec_store(hass, entry)
+        self._last_state_store = last_state_store(hass, entry)
+        # Set by async_restore_off_state: the cache holds the state saved at
+        # the last close, carried through outages as a discovered device's is.
+        self._carrying_off_state = False
+        # Removes the saved state once the appliance answers live; see
+        # _mark_device_answered.
+        self._last_state_discard: asyncio.Task[None] | None = None
         # Loaded by async_load_mode_specs before the first refresh.
         self._mode_specs: dict[str, Any] = {}
         self._mode_specs_lock = threading.Lock()
@@ -705,7 +734,9 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._held_cooks: dict[Subdevice, cook.HeldCook] = {}
         # Narrowed to this device's own climate hrefs once discovery has
         # run -- see _refresh_learnable_hrefs.
-        self._learnable_hrefs: set[str] = set()
+        self._learnable_hrefs: dict[str, frozenset[str] | None] = {}
+        # When each subdevice's AI Energy Mode renewal was last tried.
+        self._ai_energy_renewed_at: dict[str, float] = {}
         self._observe.set_on_applied(self._on_rep_applied)
         self._push_pending = False
         self._push_pending_lock = threading.Lock()
@@ -749,6 +780,8 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._next_rediscovery_ts = 0.0
         self._rediscovery_backoff_s = 0.0
         self._moved_port: int | None = None
+        self._other_hosts: list[str] = []
+        self._note_other_hosts()
         # The last non-empty /oic/res answer: kept across a reconnect whose
         # identity read failed, since write-only hrefs are known only from it.
         self._last_oic_res: list = []
@@ -1060,10 +1093,10 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         persist a code for a resource that family will never offer.
         """
         self._learnable_hrefs = {
-            bound.subdevice.to_actual(href)
+            bound.subdevice.to_actual(href): only
             for bound in self.bound
             if isinstance(bound.desc, ClimateDesc)
-            for href in LEARNABLE
+            for href, only in LEARNABLE.items()
         }
 
     def _on_rep_applied(self, href: str, rep: dict, source: str) -> None:
@@ -1090,11 +1123,14 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if href == tvapps.CONTENT_HREF and (app := self._apps.observe(rep)):
             self._log.info("remembering app %s (%s) so it can be launched by name", *app)
             self.hass.add_job(self._persist_known_apps)
-        if href not in self._learnable_hrefs:
+        # Read once: _refresh_learnable_hrefs can swap the dict on the event
+        # loop while this runs on the applying thread.
+        learnable = self._learnable_hrefs
+        if href not in learnable:
             return
         if not self.learning_enabled:
             return
-        if new := self._learned.observe(href, rep):
+        if new := self._learned.observe(href, rep, learnable[href]):
             self._log.info(
                 "%s reported mode(s) it does not advertise as supported; "
                 "remembering %s so they stay selectable (issue #327)",
@@ -1327,7 +1363,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 severity=ir.IssueSeverity.WARNING,
                 translation_key="cloud_courses_undiscovered",
                 translation_placeholders={
-                    "device_name": self.device_info.get("name") or "This appliance",
+                    "device_name": device_info_get(self.device_info, "name") or "This appliance",
                     "pending": str(len(pending)),
                     "total": str(len(slots)),
                 },
@@ -1351,13 +1387,13 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         answered yet. `serial_number` is set from it when it is a real one,
         but is informational only, not an identifier.
         """
-        base_name = self.device_info.get("name") or "Samsung Appliance"
+        base_name = device_info_get(self.device_info, "name") or "Samsung Appliance"
         if subdevice.kind == "main":
             if label := _main_cavity_label(
                 self.device_type_name,
                 (self.discovery_canonical(child) for child in self.subdevices),
             ):
-                return {**self.device_info, "name": f"{base_name} {label}"}
+                return device_info_with(self.device_info, name=f"{base_name} {label}")
             return self.device_info
         resources = self.canonical_resources(subdevice)
         info = resources.get("/information/vs/0", {})
@@ -1393,13 +1429,13 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         info = DeviceInfo(
             identifiers={self.subdevice_identifier(subdevice.key)},
             name=f"{base_name} {label}",
-            manufacturer=self.device_info.get("manufacturer") or "Samsung",
+            manufacturer=device_info_get(self.device_info, "manufacturer") or "Samsung",
             model=model or None,
         )
         if serial:
             # As on the main card: a placeholder isn't shown, and a key left
             # out keeps what the registry has.
-            info["serial_number"] = serial
+            device_info_set(info, "serial_number", serial)
         set_via_device(self.hass, self._entry.entry_id, info, (DOMAIN, self.device_key))
         return info
 
@@ -1523,6 +1559,14 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._entry, data={**self._entry.data, CONF_LEGACY_CERT_SHA256: learned}
         )
 
+    @callback
+    def _note_other_hosts(self) -> None:
+        """Snapshot the earlier entries' hosts on the event loop, for
+        _open_session in the executor: no two sessions share a source port."""
+        self._other_hosts = earlier_hosts(
+            self.hass.config_entries.async_entries(DOMAIN), self._entry
+        )
+
     def _open_session(self, port: int) -> None:
         host = self._entry.data[CONF_HOST]
 
@@ -1533,7 +1577,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         sess = create_transport(
             {**self._entry.data, CONF_PORT: port},
             on_notification=self._observe.on_notification,
-            local_port=_local_source_port(host),
+            local_port=_local_source_port(host, self._other_hosts),
         )
         sess.connect()
         identity = None
@@ -1614,6 +1658,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 sess.close()
 
     async def async_close(self) -> None:
+        await self._async_save_last_state()
         self._closed = True
         if self._subpoll_task is not None:
             self._subpoll_task.cancel()
@@ -1622,6 +1667,51 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.playback.async_close()
         await self.hass.async_add_executor_job(self._observe.close)
         await self.hass.async_add_executor_job(self._close_session)
+
+    async def _async_save_last_state(self) -> None:
+        if self._closed or self._flat:
+            return
+        if self._last_state_discard is not None:
+            # Never let a removal still in flight land after this save.
+            await asyncio.shield(self._last_state_discard)
+        resources = self._cache.snapshot()
+        if not resources:
+            return
+        try:
+            await self._last_state_store.async_save({"resources": json_safe(resources)})
+        except Exception as e:
+            self._log.debug("could not write the last state: %s", e)
+
+    async def async_restore_off_state(self) -> bool:
+        """Seed the cache from the state saved at the last close when it has
+        the appliance powered off. A washer that powers itself off stops
+        answering locally a few minutes later, so a restart after that would
+        otherwise show it unavailable until someone wakes it by hand; carrying
+        "off" is what an outage mid-run already shows. Any other saved state
+        still loads unavailable."""
+        if self._flat:
+            return False
+        try:
+            stored = await self._last_state_store.async_load()
+        except Exception as e:  # corrupt or unreadable store
+            self._log.debug("could not read the last state: %s", e)
+            return False
+        if not stored or not stored.get("resources"):
+            return False
+        resources = from_json_safe(stored["resources"])
+        if not _powered_off(resources):
+            return False
+        # Unhooked so seeding doesn't schedule a push before any entity exists.
+        self._cache.set_on_change(lambda _changed, _source: None)
+        try:
+            for href, rep in resources.items():
+                self._cache.apply_rep(href, rep, "restored")
+        finally:
+            self._cache.set_on_change(self._on_cache_changed)
+        self._carrying_off_state = True
+        self.data = flatten(self.bound, self.entity_resources())
+        self._log.info("restored the last known state (powered off) until the device answers")
+        return True
 
     def _on_cache_changed(self, changed: bool, source: str) -> None:
         """StateCache.set_on_change callback. Runs on whatever thread
@@ -2763,11 +2853,20 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._subscribe_tiers = family.subscribe_tiers
             if family.write_settle_s is not None:
                 self._write_settle_s = family.write_settle_s
-            # The type first discovery couldn't resolve raised a coverage gap.
-            # The device name stays generic until the next start.
+        # This partition saw the whole run, so its unbound list replaces the
+        # first pass's: a sibling that materialized since binds hrefs that pass
+        # reported (#911), and a type resolved since clears the unknown-type
+        # gap. A skipped sub-unit this growth didn't partition keeps its hrefs
+        # out of the list, as first discovery kept them. The device name stays
+        # generic until the next start.
+        quiet = [s.subdevice for s in self._skipped_subdevices if s.subdevice not in subdevices]
+        unbound = [href for href in unbound if not any(q.owns(href) for q in quiet)]
+        if resolved or sorted(unbound) != sorted(self._unbound_hrefs):
             self._unbound_hrefs = unbound
             self._update_coverage_gap_issue(
-                False, unbound, self.device_info.get("name") or "This appliance"
+                self.device_type_name is None,
+                unbound,
+                device_info_get(self.device_info, "name") or "This appliance",
             )
         if grown or any(added.values()):
             self._log.info(
@@ -3176,9 +3275,9 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # registry's value, where None would clear it. The polled serial,
             # not `serial`, which can be the host fallback.
             if serial_number := display_serial(info.get("x.com.samsung.da.serialNum")):
-                self.device_info["serial_number"] = serial_number
+                device_info_set(self.device_info, "serial_number", serial_number)
             if firmware := resolve_firmware(ident, resources):
-                self.device_info["sw_version"] = firmware
+                device_info_set(self.device_info, "sw_version", firmware)
         # A snapshot replay passes None: it never reached the device, so
         # writing a key here would freeze a pre-v4 entry's legacy key in as
         # if a poll had confirmed it, and the real UUID would later look
@@ -3459,6 +3558,14 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._persist_learned_cert_pin()
         self._persist_read_mode()
         self._consecutive_poll_timeouts = 0
+        if self._last_state_discard is None and not self._flat:
+            # Only the most recent close may be restored. Once the appliance
+            # answers live, a state saved at an earlier close is stale: if HA
+            # then stopped without async_close (a crash or power loss) while
+            # the appliance was dark, the next start would bring it back.
+            self._last_state_discard = self.hass.async_create_task(
+                self._last_state_store.async_remove(), "localthings discard last state"
+            )
         if self._failed_cycles:
             self._log.info("device answered again after %d failed cycles", self._failed_cycles)
             self._failed_cycles = 0
@@ -3494,7 +3601,8 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.hass.loop.call_soon(self.async_update_listeners)
         # A flat board that stops answering is switched off or gone: its last
         # state isn't carried on as an appliance's is.
-        if self._discovered and self._cache.snapshot() and not self._flat:
+        carried = self._discovered or self._carrying_off_state
+        if carried and self._cache.snapshot() and not self._flat:
             self._log.debug("Full error:", exc_info=e)
             return flatten(self.bound, self.entity_resources())
         raise UpdateFailed(f"{what}: {e}") from e
@@ -3508,6 +3616,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._subpoll_task is not None:
             self._subpoll_task.cancel()
             self._subpoll_task = None
+        self._note_other_hosts()
 
         async with self._session_lock:
             try:
@@ -3694,6 +3803,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self._recover_dormant()
             await self._regrow()
             self._track_unconfirmed(resources)
+            self._maybe_renew_ai_energy()
         if came_up_on_snapshot:
             # Setup cleaned the registry against the snapshot; entities this
             # discovery added in place need the same pass against live data,
@@ -3727,6 +3837,35 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
 
         return flatten(self.bound, self.entity_resources())
+
+    # A failed renewal is retried on a later poll, but not on every one.
+    _AI_ENERGY_RETRY_S = 600.0
+
+    def _maybe_renew_ai_energy(self) -> None:
+        """Renew a washer's AI Energy Mode event before it lapses (#946).
+
+        Runs after the poll, as a background task, because the write takes the
+        session lock and asks for a refresh of its own."""
+        for bound in self.bound:
+            if bound.desc.key != "ai_energy_mode":
+                continue
+            key = bound.subdevice.key
+            last = self._ai_energy_renewed_at.get(key, -math.inf)
+            if time.monotonic() - last < self._AI_ENERGY_RETRY_S:
+                continue
+            resources = self.canonical_resources(bound.subdevice)
+            if not ai_energy_renewal_due(resources, dt_util.utcnow()):
+                continue
+            self._ai_energy_renewed_at[key] = time.monotonic()
+            self._entry.async_create_background_task(
+                self.hass, self._renew_ai_energy(bound), "localthings AI Energy Mode renewal"
+            )
+
+    async def _renew_ai_energy(self, bound: BoundEntity) -> None:
+        try:
+            await self.async_send_command(bound, "On")
+        except Exception as err:
+            self._log.warning("renewing AI Energy Mode failed: %s", err)
 
     # ------------------------------------------------------------------
     # Command dispatch (called by entity platforms in Task 5)
@@ -4232,6 +4371,19 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             translation_domain=DOMAIN,
             translation_key="command_auth_rejected",
         ) from err
+
+    def has_resource_type(self, href: str, resource_type: str) -> bool:
+        """True when `href` reports `resource_type` in its rt, in its last
+        read or in its /oic/res link."""
+        rt = self.resource(href).get("rt")
+        if isinstance(rt, list) and resource_type in rt:
+            return True
+        return any(
+            link.get("href") == href
+            and isinstance(link.get("rt"), list)
+            and resource_type in link["rt"]
+            for link in _iter_oic_res_hrefs(self._oic_res())
+        )
 
     # ------------------------------------------------------------------
     # Oven and microwave cook start (issue #473). See cook.py.

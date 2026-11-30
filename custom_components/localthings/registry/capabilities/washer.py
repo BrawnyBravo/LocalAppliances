@@ -17,6 +17,7 @@ array.
 
 import math
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 from ..capability import Capability
 from ..entities import BinarySensorDesc, SelectDesc, SensorDesc, SwitchDesc
@@ -166,7 +167,7 @@ def _rinse_options(resources):
 # which is also the value it takes back; Samsung's app shows 70 there. Keyed
 # by course table, because course codes mean different courses per table:
 # 0x63 is Drum Clean on Table_00 (a WW6500's dial walk).
-_DRUM_CLEAN_COURSES = {"Table_00": frozenset({"63"})}
+_DRUM_CLEAN_COURSES = {"Table_00": frozenset({"63"}), "Table_02": frozenset({"29"})}
 _DRUM_CLEAN_HOT_SUPPORT = frozenset({"70", "75", "80", "90", "95"})
 
 
@@ -180,6 +181,40 @@ def _temperature_label(value, resources):
     if not isinstance(course, str) or course.upper() not in _DRUM_CLEAN_COURSES.get(table, ()):
         return None
     return "70" if _DRUM_CLEAN_HOT_SUPPORT.intersection(supported) else None
+
+
+# The app greys out some wash dials on a Table_02 course although the board's
+# option mask still leaves two values for them (a WD90DG6G94BKU3: Eco 40-60
+# and AI Wash fix their temperature, Wash+Dry also its spin, Drum Clean+ all
+# three). The select then keeps only its live value, as it does where the
+# mask already allows one, so Home Assistant can't offer a pick the app
+# refuses. Keyed by table because course codes mean different courses per
+# table.
+_APP_LOCKED_DIALS = {
+    "Table_02": {
+        "1C": frozenset({"temperature"}),
+        "2B": frozenset({"temperature"}),
+        "36": frozenset({"temperature", "spin"}),
+        "29": frozenset({"temperature", "spin", "rinse"}),
+    }
+}
+
+
+def _app_locked(dial, field, options):
+    def _options(resources):
+        narrowed = options(resources)
+        course_rep = resources.get("/course/vs/0") or {}
+        course = option_value(course_rep.get("x.com.samsung.da.options"), "Course")
+        course_table = resources.get("/st/washercourse/vs/0") or {}
+        table = course_table.get("x.com.samsung.da.st.courseTable")
+        if not isinstance(course, str):
+            return narrowed
+        if dial not in _APP_LOCKED_DIALS.get(table, {}).get(course.upper(), ()):
+            return narrowed
+        live = (resources.get("/washer/vs/0") or {}).get(field)
+        return [live] if isinstance(live, str) and live in narrowed else narrowed
+
+    return _options
 
 
 WASHER_SETTINGS = Capability(
@@ -197,7 +232,7 @@ WASHER_SETTINGS = Capability(
             field=_TEMPERATURE,
             icon="mdi:thermometer-water",
             entity_category="config",
-            options=_temperature_options,
+            options=_app_locked("temperature", _TEMPERATURE, _temperature_options),
             display_fn=_temperature_label,
             exists_fn=_wash_control_present("waterTemperature"),
             write_fn=lambda p, rep, href=None: (
@@ -210,10 +245,14 @@ WASHER_SETTINGS = Capability(
             field="x.com.samsung.da.spinLevel",
             icon="mdi:sync",
             entity_category="config",
-            options=course_narrowed_options(
-                OPTION_KIND_SPIN,
+            options=_app_locked(
+                "spin",
                 "x.com.samsung.da.spinLevel",
-                "x.com.samsung.da.supportedSpinLevel",
+                course_narrowed_options(
+                    OPTION_KIND_SPIN,
+                    "x.com.samsung.da.spinLevel",
+                    "x.com.samsung.da.supportedSpinLevel",
+                ),
             ),
             exists_fn=_wash_control_present("spinLevel"),
             write_fn=lambda p, rep, href=None: (
@@ -226,7 +265,7 @@ WASHER_SETTINGS = Capability(
             field=_RINSE,
             icon="mdi:water-sync",
             entity_category="config",
-            options=_rinse_options,
+            options=_app_locked("rinse", _RINSE, _rinse_options),
             exists_fn=_wash_control_present("rinseCycles"),
             write_fn=lambda p, rep, href=None: (
                 ["washer", "vs", "0"],
@@ -642,6 +681,101 @@ def _washer_course_label(value, resources):
     return None
 
 
+# AI Energy Mode (#946, WW11BB534DAES3): the app turns it on with a DRLC
+# event on /drlc/vs/0, and the washer reports it back as SavingMode_On on
+# /course/vs/0. Writing SavingMode_On to the course is answered 2.04 and
+# ignored. A start stamped an hour in the past held on every try, the
+# current time not reliably. The event lasts the 1440 minutes written.
+HREF_DRLC = "/drlc/vs/0"
+_DRLC = "x.com.samsung.da."
+_DRLC_MINUTES = 1440
+# Renewed once less than this is left, so an event outlives a long HA outage.
+AI_ENERGY_RENEW_BEFORE = timedelta(hours=12)
+
+
+def _drlc_body(on: bool, now: datetime) -> dict:
+    if not on:
+        return {
+            _DRLC + "drlcLevel": "0",
+            _DRLC + "durationminutes": "0",
+            _DRLC + "start": "0000-00-00T00:00:00Z",
+            _DRLC + "override": "Off",
+        }
+    start = now.astimezone(UTC) - timedelta(hours=1)
+    return {
+        _DRLC + "drlcLevel": "2",
+        _DRLC + "durationminutes": str(_DRLC_MINUTES),
+        _DRLC + "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        _DRLC + "override": "Off",
+    }
+
+
+def _ai_energy_write(p, _rep, href=None):
+    if p not in ("On", "Off"):
+        return None
+    return ["drlc", "vs", "0"], _drlc_body(p == "On", datetime.now(UTC))
+
+
+def _drlc_controls_ai_energy(resources) -> bool:
+    """A board with /energy/ailevel/vs/0 already has a confirmed AI energy
+    control (#40), so the DRLC one stands down there."""
+    return HREF_DRLC in resources and "/energy/ailevel/vs/0" not in resources
+
+
+def _ai_energy_exists(rep, resources):
+    return (
+        _drlc_controls_ai_energy(resources)
+        and option_value(rep.get("x.com.samsung.da.options"), "SavingMode") is not None
+    )
+
+
+def ai_energy_renewal_due(resources: dict, now: datetime) -> bool:
+    """Whether AI Energy Mode is on and its DRLC event ends within
+    AI_ENERGY_RENEW_BEFORE. Read from the device, so it holds across restarts;
+    an event with no readable start or duration is left alone."""
+    if not _drlc_controls_ai_energy(resources):
+        return False
+    course = resources.get("/course/vs/0") or {}
+    if option_value(course.get("x.com.samsung.da.options"), "SavingMode") != "On":
+        return False
+    drlc = resources.get(HREF_DRLC) or {}
+    try:
+        start = datetime.strptime(drlc[_DRLC + "start"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+        minutes = int(drlc[_DRLC + "durationminutes"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    if minutes <= 0:
+        return False
+    return start + timedelta(minutes=minutes) - now < AI_ENERGY_RENEW_BEFORE
+
+
+AI_ENERGY_MODE = SwitchDesc(
+    key="ai_energy_mode",
+    icon="mdi:leaf",
+    entity_category="config",
+    exists_fn=_ai_energy_exists,
+    rep_fn=lambda rep: option_value(rep.get("x.com.samsung.da.options"), "SavingMode") == "On",
+    write_fn=_ai_energy_write,
+    # Confirmed with Smart Control off and in standby (#946).
+    needs_remote_control=False,
+)
+
+# Whether the washer is saving energy right now: Off idle, On during a cycle
+# with AI Energy Mode applied (#946).
+DRLC = Capability(
+    href=HREF_DRLC,
+    poll_tier="cold",
+    entities=(
+        BinarySensorDesc(
+            key="energy_saving_active",
+            field=_DRLC + "realSaving",
+            icon="mdi:leaf",
+            value_fn=lambda v: str(v).lower() == "on",
+        ),
+    ),
+)
+
+
 WASHER_COURSE = Capability(
     href="/course/vs/0",
     # Warm so course and Extra Rinse changes receive Observe push updates.
@@ -710,6 +844,7 @@ WASHER_COURSE = Capability(
                 option_value(rep.get("x.com.samsung.da.options"), "WrinklePreventRunning") == "On"
             ),
         ),
+        AI_ENERGY_MODE,
         SelectDesc(
             key="detergent_quantity",
             icon="mdi:cup-water",

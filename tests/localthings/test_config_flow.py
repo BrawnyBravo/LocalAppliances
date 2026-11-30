@@ -911,8 +911,49 @@ async def test_a_refusal_from_a_typeless_stack_is_not_called_a_certificate_probl
         result["flow_id"], {CONF_HOST: MOCK_HOST}
     )
 
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "non_appliance_stack"
+    # No credential option: the typeless stack refuses every credential (#903).
+    assert result["menu_options"] == ["retry_probe", "user"]
+
+
+async def test_the_non_appliance_menu_retries_the_same_address(
+    hass: HomeAssistant, monkeypatch, fake_dtls
+) -> None:
+    """#903: an appliance woken from standby answers on the retry."""
+    _typeless_scan(monkeypatch)
+    FakeSession.reject_certs = {"SELFSIGNED"}
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: MOCK_HOST}
+    )
+    FakeSession.reject_certs = set()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "retry_probe"}
+    )
+
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == MOCK_HOST
+
+
+async def test_the_non_appliance_menu_can_return_to_the_address_form(
+    hass: HomeAssistant, monkeypatch, fake_dtls
+) -> None:
+    _typeless_scan(monkeypatch)
+    FakeSession.reject_certs = {"SELFSIGNED"}
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: MOCK_HOST}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "user"}
+    )
+
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "non_appliance_stack"}
+    assert result["step_id"] == "user"
+    assert result["errors"] == {}
 
 
 def test_advertised_only_host_is_reported_as_appliance_no_dtls() -> None:
@@ -2225,3 +2266,23 @@ def test_dtls_does_not_reuse_an_original_legacy_ca_identity(monkeypatch):
     mint.assert_called_once_with("CA-CERT", "CA-KEY")
     assert handshake.call_args.args[2:4] == ("NEW-LEAF", "NEW-KEY")
     assert result["leaf_cert_pem"] == "NEW-LEAF"
+
+
+async def test_setup_source_port_matches_the_coordinator_for_a_reconfigured_entry(
+    hass: HomeAssistant,
+) -> None:
+    """#918: a reconfigured entry doesn't count its own old host as an
+    earlier device, so the probe dials from the port its coordinator will;
+    a new device whose octet an existing entry's host shares moves."""
+    from custom_components.localthings.config_flow import LocalThingsConfigFlow
+    from custom_components.localthings.const import DTLS_LOCAL_PORT_BASE
+    from custom_components.localthings.transport import local_source_port
+
+    entry = MockConfigEntry(domain=DOMAIN, data={**ENTRY_DATA, CONF_HOST: "10.0.0.99"})
+    entry.add_to_hass(hass)
+    flow = LocalThingsConfigFlow()
+    flow.hass = hass
+
+    assert flow._setup_source_port("10.0.1.99", entry) == DTLS_LOCAL_PORT_BASE + 99
+    assert flow._setup_source_port("10.0.1.99") == local_source_port("10.0.1.99", ["10.0.0.99"])
+    assert flow._setup_source_port("10.0.0.99") is None
