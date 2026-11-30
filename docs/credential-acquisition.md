@@ -30,7 +30,10 @@ ownership transfer (OTM), derive keys or write the appliance's `/oic/sec/*`
 security resources ([scope](https://github.com/mbillow/localthings/issues/435#issuecomment-5556562678)).
 Where a credential comes from is outside the integration. This page collects
 what owners have reported so far. [#435](https://github.com/mbillow/localthings/issues/435)
-is the place to report a new route or a result.
+is LocalThings' place to report a new route or a result. LocalAppliances
+doesn't change how credentials work; report how importing one went on the
+[LocalAppliances issue tracker](https://github.com/BrawnyBravo/LocalAppliances/issues),
+not on that thread.
 
 ## Importing a credential
 
