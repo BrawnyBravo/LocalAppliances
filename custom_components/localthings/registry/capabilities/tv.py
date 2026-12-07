@@ -2,8 +2,8 @@
 
 Captured on two M7 Smart Monitors (LS32DM702UKXKR, LS43DM703UKXKR, issue
 #815). Their `/sec/tv/*` reps have the same shape as the QE50QN90A TV's in
-#755. Power, volume, input and sound mode are bound without entities on the
-monitor; the TV's media player owns them (MEDIA_PLAYER below).
+#755. The monitor binds the TV's media player (MEDIA_PLAYER below) for power,
+volume, input and sound mode (#936).
 
 The TV section was captured on a 2020 Tizen 5.5 TV (UE50TU7172). Its write
 contracts follow the SmartThings TV plugin and the device's own reps; mode
@@ -99,7 +99,7 @@ def _mode_select(href: str, key: str, icon: str) -> SelectDesc:
     )
 
 
-# The write was confirmed on the QN90A (#755), not yet on a monitor.
+# The write was confirmed on the QN90A (#755).
 PICTURE_MODE = Capability(
     href=HREF_PICTURE,
     poll_tier="warm",
@@ -227,8 +227,10 @@ APPDATA = Capability(href_prefix=APPDATA_PREFIX, poll_tier="never")
 # The light sensor's own SmartThings device, nested under a per-unit UUID
 # (ViewFinity S9, #891): a second copy of /light/sensor/brightness/vs/0 and
 # its parent category. Matched by rt, since the prefix differs on every unit.
+# An S95H TV (#987) nests a copy of /sound/detection/vs/0 the same way.
 SENSOR_CHILD = [
     Capability(rt_filter="x.com.samsung.vd.ligntsensor.brightness", poll_tier="never"),
+    Capability(rt_filter="x.com.samsung.vd.soundDetection", poll_tier="never"),
     Capability(rt_filter="x.com.samsung.vd.sensor.parent.category", poll_tier="never"),
 ]
 
@@ -342,6 +344,10 @@ def sleep_timer_body(minutes: int) -> dict:
 def _screen_off_write(p, rep, href=None):
     return SHOW_MENU_PATH, show_menu_body("pictureOff", "on")
 
+
+# Advertised but not answering a GET while a QE85QN95A is on, so each costs
+# discovery a read timeout; no entity reads them (has_href uses /oic/res).
+UNREAD_HREFS = frozenset({"/sec/tv/remotecontrol", HREF_NATIVE_APP, "/autoreconnect/ap"})
 
 # Accepts KEY_* names; remote.py adds friendly aliases. The notify entity and
 # the screen-off button ride the same anchor: their resources
@@ -666,7 +672,8 @@ _PLAYBACK_COMMANDS = (
 
 def _supported_commands(resources: dict) -> frozenset[str]:
     """Commands whose resource the TV reports writable. Never power_on: the
-    OCF endpoint is gone in standby, so turn-on is Wake-on-LAN (av.py)."""
+    OCF endpoint is gone in standby, so turn-on is Wake-on-LAN, plus a
+    switch write while the TV wakes in network standby (av.py)."""
     commands = set()
     power = resources.get(HREF_SWITCH) or {}
     audio = resources.get(HREF_AUDIO) or {}
@@ -787,7 +794,7 @@ MEDIA_PLAYER = Capability(
     ),
 )
 
-# The TV's own capabilities on hrefs the monitor binds for coverage
+# The TV's own capabilities on hrefs TIZEN_BASE binds for coverage
 # (by_type/tv.py swaps them in with _base.replacing).
 TV_REPLACES: list[Capability] = [
     MEDIA_PLAYER,

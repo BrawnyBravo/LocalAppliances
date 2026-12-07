@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lampe"
       },
+      "ambient_light": {
+        "name": "Éclairage d'ambiance"
+      },
       "paired_hood_light": {
         "name": "Éclairage de la hotte associée"
       },
@@ -1445,6 +1448,14 @@
           "high": "Élevé"
         }
       },
+      "ambient_light_color": {
+        "name": "Couleur de l'éclairage d'ambiance",
+        "state": {
+          "natural": "Naturel",
+          "cool": "Froid",
+          "warm": "Chaud"
+        }
+      },
       "audio_prompt_language": {
         "name": "Langue des annonces vocales",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Mouvement"
       },
+      "robot_last_clean_start": {
+        "name": "Début du dernier nettoyage"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Durée du dernier nettoyage"
+      },
+      "robot_last_clean_cells": {
+        "name": "Cellules nettoyées lors du dernier nettoyage"
+      },
+      "robot_last_clean_type": {
+        "name": "Type du dernier nettoyage"
+      },
+      "robot_last_clean_suction": {
+        "name": "Aspiration du dernier nettoyage"
+      },
+      "robot_last_clean_error": {
+        "name": "Erreur du dernier nettoyage"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Langue du retour vocal"
+      },
+      "robot_speaker_level": {
+        "name": "Niveau du haut-parleur"
+      },
       "oven_setpoint": {
         "name": "Consigne"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Lampe"
       },
+      "ambient_light_follows_power": {
+        "name": "Éclairage d'ambiance lié à l'alimentation"
+      },
       "led_night_light": {
         "name": "Veilleuse LED de la porte"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Prélavage"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Congélation rapide"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Lavage haute température"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
       },
       "damp_alert": {
         "name": "Alerte linge humide"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "L'appareil a refusé la négociation DTLS pour une raison sans rapport avec le certificat, très probablement une incompatibilité de protocole ou d'algorithme de chiffrement. Le journal de Home Assistant indique l'alerte exacte qu'il a envoyée.",
       "cloud_unreachable": "Impossible de joindre la passerelle cloud de Samsung pour récupérer l'UUID nécessaire à la création du certificat de cet appareil. Vérifiez l'accès à Internet de Home Assistant et réessayez.",
       "unexpected_response": "La connexion à l'appareil a réussi, mais il n'a pas renvoyé de description d'appareil exploitable. Il ne s'agit peut-être pas d'un appareil pris en charge par cette intégration. Le journal de Home Assistant indique ce qu'il a envoyé.",
+      "tv_in_standby": "Le téléviseur est en veille. Allumez-le, puis réessayez.",
       "cannot_connect": "Impossible de se connecter à l'appareil. Vérifiez que l'adresse IP est correcte et que l'appareil est allumé et connecté à votre réseau.",
       "invalid_ca": "Le certificat CA ou la clé privée n'a pas pu être chargé. Vérifiez que le contenu PEM est correct et que la clé correspond au certificat.",
       "unknown": "Erreur inattendue. Consultez les journaux de Home Assistant pour plus de détails.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "La configuration est déjà en cours",
       "reconfigure_successful": "Adresse mise à jour",
       "no_entry_for_mac": "Aucun appareil configuré n'a cette adresse MAC",
+      "second_interface": "Une autre interface réseau d'un appareil configuré, qui répond toujours à son adresse actuelle",
       "reauth_successful": "Le nouveau jeton d'appareil fonctionne ; l'appareil se reconnecte.",
       "reauth_unsupported": "Cet appareil n'a aucun identifiant à renouveler ici. S'il ne répond plus, supprimez-le puis ajoutez-le à nouveau."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Le trempage bulles n'est pas disponible avec le programme sélectionné."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive n’est pas disponible pour le cycle sélectionné."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Le prélavage n'est pas disponible avec le programme sélectionné."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "La mise sous tension n'est pas disponible pour cet appareil"
     },
+    "tv_off": {
+      "message": "Le téléviseur est éteint. Allumez-le d'abord."
+    },
     "wake_on_lan_failed": {
       "message": "Impossible d'envoyer le Wake-on-LAN au téléviseur : {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Impossible d'envoyer le Wake-on-LAN au téléviseur : aucune route réseau vers {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "La pompe à chaleur n'accepte pas de consigne de température dans son mode actuel. Passez la zone en mode Chauffage pour en définir une."
     }
   },
   "selector": {

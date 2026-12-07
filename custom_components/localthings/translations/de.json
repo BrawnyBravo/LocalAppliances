@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lampe"
       },
+      "ambient_light": {
+        "name": "Ambientebeleuchtung"
+      },
       "paired_hood_light": {
         "name": "Licht der gekoppelten Dunstabzugshaube"
       },
@@ -1445,6 +1448,14 @@
           "high": "Hoch"
         }
       },
+      "ambient_light_color": {
+        "name": "Ambientelichtfarbe",
+        "state": {
+          "natural": "Neutral",
+          "cool": "Kalt",
+          "warm": "Warm"
+        }
+      },
       "audio_prompt_language": {
         "name": "Sprache der Sprachansagen",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Bewegung"
       },
+      "robot_last_clean_start": {
+        "name": "Letzte Reinigung gestartet"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Dauer der letzten Reinigung"
+      },
+      "robot_last_clean_cells": {
+        "name": "Gereinigte Zellen der letzten Reinigung"
+      },
+      "robot_last_clean_type": {
+        "name": "Art der letzten Reinigung"
+      },
+      "robot_last_clean_suction": {
+        "name": "Saugstärke der letzten Reinigung"
+      },
+      "robot_last_clean_error": {
+        "name": "Fehler der letzten Reinigung"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Sprache der Sprachausgabe"
+      },
+      "robot_speaker_level": {
+        "name": "Lautsprecherlautstärke"
+      },
       "oven_setpoint": {
         "name": "Sollwert"
       },
@@ -2510,6 +2545,9 @@
       "lamp": {
         "name": "Lampe"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambientebeleuchtung folgt Betrieb"
+      },
       "led_night_light": {
         "name": "Tür-LED-Nachtlicht"
       },
@@ -2530,6 +2568,9 @@
       },
       "pre_wash": {
         "name": "Vorwäsche"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Schnellgefrieren"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Spülen bei hohen Temperaturen"
+      },
+      "zone_booster": {
+        "name": "Intensivzone"
       },
       "damp_alert": {
         "name": "Signal Mischbeladung"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "Das Gerät hat den DTLS-Handshake aus einem Grund abgelehnt, der nichts mit dem Zertifikat zu tun hat — höchstwahrscheinlich eine falsche Protokoll- oder Verschlüsselungsübereinstimmung. Weitere Informationen in den Logs.",
       "cloud_unreachable": "Das Cloud-Gateway von Samsung konnte nicht erreicht werden, um die für die Zertifikatserstellung dieses Geräts benötigte UUID abzurufen. Prüfen Sie den Internetzugang von Home Assistant und versuchen Sie es erneut.",
       "unexpected_response": "Die Verbindung zum Gerät war erfolgreich, es hat jedoch keine verwendbare Gerätebeschreibung zurückgegeben. Möglicherweise wird dieses Gerät von der Integration nicht unterstützt. Weitere Informationen in den Logs.",
+      "tv_in_standby": "Der Fernseher ist im Standby. Schalten Sie ihn ein und versuchen Sie es erneut.",
       "cannot_connect": "Verbindung zum Gerät nicht möglich. Prüfen Sie, ob die IP-Adresse korrekt ist und das Gerät eingeschaltet und mit Ihrem Netzwerk verbunden ist.",
       "invalid_ca": "Das CA-Zertifikat oder der Privatschlüssel konnte nicht geladen werden. Prüfen Sie, ob der PEM-Inhalt korrekt ist und der Schlüssel zum Zertifikat passt.",
       "unknown": "Unerwarteter Fehler. Weitere Informationen in den Logs.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "Die Konfiguration läuft bereits",
       "reconfigure_successful": "Adresse aktualisiert",
       "no_entry_for_mac": "Kein konfiguriertes Gerät speichert diese MAC-Adresse",
+      "second_interface": "Eine weitere Netzwerkschnittstelle eines konfigurierten Geräts, das unter seiner aktuellen Adresse weiterhin antwortet",
       "reauth_successful": "Das neue Gerätetoken funktioniert; das Gerät verbindet sich neu.",
       "reauth_unsupported": "Für dieses Gerät gibt es hier keine Zugangsdaten zu erneuern. Wenn es nicht mehr antwortet, entfernen Sie es und fügen Sie es erneut hinzu."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak ist bei dem ausgewählten Programm nicht verfügbar."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive ist für das ausgewählte Programm nicht verfügbar."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Vorwäsche ist bei dem ausgewählten Programm nicht verfügbar."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Die Ein-/Ausschaltsteuerung ist für dieses Gerät nicht verfügbar"
     },
+    "tv_off": {
+      "message": "Der Fernseher ist ausgeschaltet. Schalten Sie ihn zuerst ein."
+    },
     "wake_on_lan_failed": {
       "message": "Wake-on-LAN konnte nicht an den Fernseher gesendet werden: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Wake-on-LAN konnte nicht gesendet werden: keine Netzwerkroute zu {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Die Wärmepumpe nimmt im aktuellen Modus keinen Temperatursollwert an. Schalten Sie die Zone auf Heizen, um einen festzulegen."
     }
   },
   "selector": {

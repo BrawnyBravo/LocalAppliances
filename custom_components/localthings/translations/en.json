@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light": {
+        "name": "Ambient light"
+      },
       "paired_hood_light": {
         "name": "Paired hood light"
       },
@@ -1456,6 +1459,14 @@
           "high": "High"
         }
       },
+      "ambient_light_color": {
+        "name": "Ambient light color",
+        "state": {
+          "natural": "Natural",
+          "cool": "Cool",
+          "warm": "Warm"
+        }
+      },
       "audio_prompt_language": {
         "name": "Audio prompt language",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Movement"
       },
+      "robot_last_clean_start": {
+        "name": "Last clean started"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Last clean elapsed time"
+      },
+      "robot_last_clean_cells": {
+        "name": "Last clean cells cleaned"
+      },
+      "robot_last_clean_type": {
+        "name": "Last clean type"
+      },
+      "robot_last_clean_suction": {
+        "name": "Last clean suction"
+      },
+      "robot_last_clean_error": {
+        "name": "Last clean error"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Voice feedback language"
+      },
+      "robot_speaker_level": {
+        "name": "Speaker level"
+      },
       "oven_setpoint": {
         "name": "Setpoint"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambient light follows power"
+      },
       "led_night_light": {
         "name": "Door LED night light"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Pre-wash"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rapid freezing"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Hi-temp wash"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
       },
       "damp_alert": {
         "name": "Damp alert"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "The appliance refused the DTLS handshake for a reason unrelated to the certificate, most likely a protocol or cipher mismatch. The Home Assistant log records the exact alert it sent.",
       "cloud_unreachable": "Couldn't reach Samsung's cloud gateway to fetch the UUID needed to mint this device's certificate. Check Home Assistant's internet access and try again.",
       "unexpected_response": "Connected to the device successfully, but it didn't return a usable device description. It may not be an appliance this integration supports. The Home Assistant log records what it sent.",
+      "tv_in_standby": "The TV is in standby. Turn it on, then try again.",
       "cannot_connect": "Cannot connect to the device. Check that the IP address is correct and the appliance is switched on and connected to your network.",
       "invalid_ca": "The CA certificate or private key could not be loaded. Verify the PEM contents are correct and the key matches the certificate.",
       "unknown": "Unexpected error. Check the Home Assistant logs for details.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "Configuration flow is already in progress",
       "reconfigure_successful": "Address updated",
       "no_entry_for_mac": "No configured appliance stores that MAC address",
+      "second_interface": "Another network interface of a configured appliance, which still answers at its current address",
       "reauth_successful": "The new device token works; the appliance is reconnecting.",
       "reauth_unsupported": "This appliance has no credential to renew here. If it stopped answering, remove and re-add it."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak isn't available on the selected cycle."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive isn't available on the selected cycle."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pre-wash isn't available on the selected cycle."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Power control isn't available for this device"
     },
+    "tv_off": {
+      "message": "The TV is off. Turn it on first."
+    },
     "wake_on_lan_failed": {
       "message": "Couldn't send Wake-on-LAN to the TV: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Couldn't send Wake-on-LAN to the TV: no network route to {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "The heat pump doesn't accept a temperature setpoint in its current mode. Switch the zone to Heat to set one."
     }
   },
   "selector": {

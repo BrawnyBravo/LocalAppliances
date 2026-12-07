@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light": {
+        "name": "Sfeerverlichting"
+      },
       "paired_hood_light": {
         "name": "Verlichting gekoppelde afzuigkap"
       },
@@ -1445,6 +1448,14 @@
           "high": "Hoog"
         }
       },
+      "ambient_light_color": {
+        "name": "Kleur van de sfeerverlichting",
+        "state": {
+          "natural": "Natuurlijk",
+          "cool": "Koel",
+          "warm": "Warm"
+        }
+      },
       "audio_prompt_language": {
         "name": "Taal van spraakmeldingen",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Beweging"
       },
+      "robot_last_clean_start": {
+        "name": "Laatste reiniging gestart"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duur van laatste reiniging"
+      },
+      "robot_last_clean_cells": {
+        "name": "Gereinigde cellen laatste reiniging"
+      },
+      "robot_last_clean_type": {
+        "name": "Type laatste reiniging"
+      },
+      "robot_last_clean_suction": {
+        "name": "Zuigkracht laatste reiniging"
+      },
+      "robot_last_clean_error": {
+        "name": "Fout laatste reiniging"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Taal van spraakfeedback"
+      },
+      "robot_speaker_level": {
+        "name": "Luidsprekerniveau"
+      },
       "oven_setpoint": {
         "name": "Instelpunt"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Sfeerverlichting volgt voeding"
+      },
       "led_night_light": {
         "name": "Nachtverlichting deur-LED"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Voorwas"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Snelvriezen"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Wassen op hoge temperatuur"
+      },
+      "zone_booster": {
+        "name": "Zonebooster"
       },
       "damp_alert": {
         "name": "Waarschuwing vochtige was"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "Het apparaat weigerde de DTLS-handshake om een reden die niets met het certificaat te maken heeft, hoogstwaarschijnlijk een protocol- of cipher-mismatch. Het Home Assistant-logboek bevat de precieze alert die het stuurde.",
       "cloud_unreachable": "Kon de cloudgateway van Samsung niet bereiken om de UUID op te halen die nodig is om het certificaat van dit apparaat aan te maken. Controleer de internettoegang van Home Assistant en probeer het opnieuw.",
       "unexpected_response": "Verbinding met het apparaat is gelukt, maar het gaf geen bruikbare apparaatbeschrijving terug. Mogelijk is het geen apparaat dat deze integratie ondersteunt. Het Home Assistant-logboek bevat wat het stuurde.",
+      "tv_in_standby": "De tv staat in stand-by. Zet hem aan en probeer het opnieuw.",
       "cannot_connect": "Kan geen verbinding maken met het apparaat. Controleer of het IP-adres klopt en of het apparaat aanstaat en met je netwerk is verbonden.",
       "invalid_ca": "Het CA-certificaat of de privésleutel kon niet worden geladen. Controleer of de PEM-inhoud juist is en of de sleutel bij het certificaat hoort.",
       "unknown": "Onverwachte fout. Raadpleeg de Home Assistant-logboeken voor meer informatie.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "De configuratie is al bezig",
       "reconfigure_successful": "Adres bijgewerkt",
       "no_entry_for_mac": "Geen enkel geconfigureerd apparaat bewaart dat MAC-adres",
+      "second_interface": "Een andere netwerkinterface van een geconfigureerd apparaat, dat nog steeds op zijn huidige adres antwoordt",
       "reauth_successful": "Het nieuwe apparaattoken werkt; het apparaat maakt opnieuw verbinding.",
       "reauth_unsupported": "Dit apparaat heeft hier geen inloggegevens om te vernieuwen. Reageert het niet meer, verwijder het dan en voeg het opnieuw toe."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak is niet beschikbaar voor het geselecteerde programma."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive is niet beschikbaar voor het geselecteerde programma."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Voorwas is niet beschikbaar voor het geselecteerde programma."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Aan/uit-bediening is niet beschikbaar voor dit apparaat"
     },
+    "tv_off": {
+      "message": "De tv staat uit. Zet hem eerst aan."
+    },
     "wake_on_lan_failed": {
       "message": "Kan Wake-on-LAN niet naar de tv sturen: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Kan Wake-on-LAN niet naar de tv sturen: geen netwerkroute naar {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "De warmtepomp accepteert in de huidige modus geen ingestelde temperatuur. Zet de zone op Verwarmen om er een in te stellen."
     }
   },
   "selector": {

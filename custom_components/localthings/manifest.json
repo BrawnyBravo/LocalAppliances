@@ -1,7 +1,7 @@
 {
   "domain": "localthings",
   "name": "LocalAppliances",
-  "after_dependencies": ["camera", "ffmpeg", "http", "media_source", "network", "recorder"],
+  "after_dependencies": ["camera", "ffmpeg", "http", "media_source", "network", "recorder", "ssdp"],
   "codeowners": ["@BrawnyBravo"],
   "config_flow": true,
   "dependencies": [],
@@ -14,5 +14,5 @@
     "cbor2>=5.4.6",
     "smartthings-local>=0.1.25"
   ],
-  "version": "0.40.0-la.1"
+  "version": "0.41.0-la.1"
 }

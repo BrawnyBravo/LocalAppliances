@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lâmpada"
       },
+      "ambient_light": {
+        "name": "Luz ambiente"
+      },
       "paired_hood_light": {
         "name": "Luz da coifa pareada"
       },
@@ -1445,6 +1448,14 @@
           "high": "Alto"
         }
       },
+      "ambient_light_color": {
+        "name": "Cor da luz ambiente",
+        "state": {
+          "natural": "Natural",
+          "cool": "Fria",
+          "warm": "Quente"
+        }
+      },
       "audio_prompt_language": {
         "name": "Idioma dos avisos de áudio",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Movimento"
       },
+      "robot_last_clean_start": {
+        "name": "Início da última limpeza"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duração da última limpeza"
+      },
+      "robot_last_clean_cells": {
+        "name": "Células limpas na última limpeza"
+      },
+      "robot_last_clean_type": {
+        "name": "Tipo da última limpeza"
+      },
+      "robot_last_clean_suction": {
+        "name": "Potência de sucção da última limpeza"
+      },
+      "robot_last_clean_error": {
+        "name": "Erro da última limpeza"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Idioma do retorno de voz"
+      },
+      "robot_speaker_level": {
+        "name": "Nível do alto-falante"
+      },
       "oven_setpoint": {
         "name": "Temperatura de ajuste"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Lâmpada"
       },
+      "ambient_light_follows_power": {
+        "name": "Luz ambiente acompanha a alimentação"
+      },
       "led_night_light": {
         "name": "Luz noturna do LED da porta"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Pré-lavagem"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Congelamento rápido"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Aceleração"
+      },
+      "hi_temp_wash": {
+        "name": "Lavagem de alta temperatura"
+      },
+      "zone_booster": {
+        "name": "Zona de lavagem intensiva"
       },
       "damp_alert": {
         "name": "Alerta de umidade"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "O aparelho recusou a negociação DTLS por um motivo não relacionado ao certificado, provavelmente uma incompatibilidade de protocolo ou cifra. O log do Home Assistant registra o alerta exato enviado por ele.",
       "cloud_unreachable": "Não foi possível acessar o gateway de nuvem da Samsung para obter o UUID necessário à emissão do certificado deste dispositivo. Verifique o acesso do Home Assistant à internet e tente novamente.",
       "unexpected_response": "A conexão com o dispositivo foi estabelecida, mas ele não retornou uma descrição de dispositivo utilizável. Talvez não seja um aparelho compatível com esta integração. O log do Home Assistant registra o que ele enviou.",
+      "tv_in_standby": "A TV está em modo de espera. Ligue-a e tente novamente.",
       "cannot_connect": "Não foi possível conectar ao dispositivo. Verifique se o endereço IP está correto e se o aparelho está ligado e conectado à sua rede.",
       "invalid_ca": "Não foi possível carregar o certificado ou a chave privada da autoridade certificadora. Verifique se o conteúdo PEM está correto e se a chave corresponde ao certificado.",
       "unknown": "Erro inesperado. Consulte os logs do Home Assistant para obter detalhes.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "O fluxo de configuração já está em andamento",
       "reconfigure_successful": "Endereço atualizado",
       "no_entry_for_mac": "Nenhum aparelho configurado armazena esse endereço MAC",
+      "second_interface": "Outra interface de rede de um aparelho configurado, que ainda responde no endereço atual",
       "reauth_successful": "O novo token de dispositivo funciona; o aparelho está reconectando.",
       "reauth_unsupported": "Este aparelho não tem uma credencial para renovar aqui. Se ele parou de responder, remova-o e adicione-o novamente."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "O molho com bolhas não está disponível no ciclo selecionado."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive não está disponível para o ciclo selecionado."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "A pré-lavagem não está disponível no ciclo selecionado."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "O controle de energia não está disponível para este dispositivo"
     },
+    "tv_off": {
+      "message": "A TV está desligada. Ligue-a primeiro."
+    },
     "wake_on_lan_failed": {
       "message": "Não foi possível enviar o Wake-on-LAN para a TV: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Não foi possível enviar o Wake-on-LAN para a TV: nenhuma rota de rede para {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "A bomba de calor não aceita uma temperatura definida no modo atual. Mude a zona para Aquecer para definir uma."
     }
   },
   "selector": {

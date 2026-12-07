@@ -13,8 +13,13 @@ bespoke variant.
 from dataclasses import replace
 
 from ..capabilities import common, cooktop, dryer, ignored, laundry, operational
+from ..capability import Capability
 from ..entities import BinarySensorDesc, ButtonDesc, SelectDesc, SensorDesc, SwitchDesc
 from ._base import DeviceRegistry, _build
+from ._laundry import AWM_M64_IGNORED, AWM_M64_SOUND
+
+# A dryer reports /water/consumption/vs/0 with no fields.
+_IGNORED_HERE = (Capability(href="/water/consumption/vs/0"),)
 
 REGISTRY = DeviceRegistry(
     name="dryer",
@@ -26,6 +31,9 @@ REGISTRY = DeviceRegistry(
             operational.OPERATIONAL_STATE,
             laundry.DOOR_LED,
             laundry.SOUND_MODE,
+            *AWM_M64_SOUND,
+            *AWM_M64_IGNORED,
+            *_IGNORED_HERE,
             laundry.BUZZER_SOUND,
             laundry.JOB_BEGINNING_STATUS,
             dryer.DRYER_SETTINGS,

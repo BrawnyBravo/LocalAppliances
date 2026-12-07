@@ -28,7 +28,12 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
-from smartthings_local.errors import EndpointError, PeerInitiatedHandshakeError
+from smartthings_local.errors import (
+    EndpointError,
+    PeerInitiatedHandshakeError,
+    SessionClosedError,
+    SessionError,
+)
 from smartthings_local.ocf.state_cache import StateCache
 
 from . import cloudcourse, finish, probing, tvapps
@@ -95,7 +100,14 @@ from .registry.capabilities.washer import ai_energy_renewal_due
 from .registry.discovery import BoundEntity
 from .registry.encode import from_json_safe, json_safe
 from .registry.entities import ClimateDesc, RemoteDesc
-from .registry.flat import FLAT_TIMEOUT_S, flat_hrefs, iter_resources, read_all
+from .registry.flat import (
+    FLAT_TIMEOUT_S,
+    BoardInStandby,
+    flat_hrefs,
+    iter_resources,
+    read_all,
+    reads_off,
+)
 from .registry.identity import (
     DeviceIdentity,
     device_display_name,
@@ -286,6 +298,14 @@ _COAP_BAD_REQUEST = 0x80
 def _coap_accepted(code: int) -> bool:
     """True for a 2.xx class CoAP response."""
     return (code >> 5) == 2
+
+
+class DeviceSilent(RuntimeError):
+    """The device stopped answering: switched off, asleep or gone."""
+
+
+# How a device that is off, asleep or refusing shows: no traceback for these.
+_ROUTINE_UNREACHABLE = (OSError, DeviceSilent, BoardInStandby)
 
 
 class _PrepareFailed(Exception):
@@ -512,6 +532,15 @@ def disabled_subdevice_keys(options: Mapping[str, Any]) -> frozenset[str]:
     return frozenset(options.get(CONF_DISABLED_SUBDEVICES) or ())
 
 
+class _Polled(dict[str, dict]):
+    """A flat poll's resources, plus the hrefs it left to read one per
+    session-lock hold (`DeviceRegistry.read_per_href_lock`)."""
+
+    def __init__(self, resources: dict[str, dict], deferred: list[str]) -> None:
+        super().__init__(resources)
+        self.deferred = deferred
+
+
 class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Manages one Samsung appliance: session, discovery, polling."""
 
@@ -532,6 +561,9 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # their port on every power-on; at the general cap, one turned back on
     # would wait up to 30 minutes for the next lookup.
     _REDISCOVERY_BACKOFF_FLAT_MAX_S: float = 60.0
+    # Cap of the doubling poll interval of a dark TV whose SSDP announcements
+    # reach Home Assistant; its power-on announcement finds it (async_device_announced).
+    _DARK_POLL_MAX_S: float = 120.0
 
     # A single reconnect is normal appliance behavior (README's "Known
     # device behavior"); only escalate once they pile up in a trailing
@@ -782,6 +814,16 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._moved_port: int | None = None
         self._other_hosts: list[str] = []
         self._note_other_hosts()
+        # The transport whose handshake is in flight (cancel_connect), and the
+        # look a device announcing itself started (async_device_announced).
+        self._connecting: Transport | None = None
+        self._announce_task: asyncio.Task | None = None
+        # This device's SSDP announcements reach Home Assistant.
+        self._announces = False
+        # The last cycle found the board in network standby, session open.
+        self._standby_cycle = False
+        # True while the poll holds the session lock (_poll_lock).
+        self._polling = False
         # The last non-empty /oic/res answer: kept across a reconnect whose
         # identity read failed, since write-only hrefs are known only from it.
         self._last_oic_res: list = []
@@ -814,6 +856,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._subpoll_turn = 0
         # Set per family at discovery (registry/by_type).
         self._subscribe_tiers: tuple[str, ...] = ("hot", "warm")
+        self._read_per_href_lock = False
         self._write_settle_s: float = self._POST_TIMEOUT_S + self._POLL_TIMEOUT_S
 
     # ------------------------------------------------------------------
@@ -1479,14 +1522,20 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             moved = self._rediscover_port(port)
             if moved is None:
                 raise
-            self._log.info(
-                "secure port moved from %d to %d after %s; reconnecting there",
-                port,
-                moved,
-                type(e).__name__,
-            )
-            self._open_session_retrying_collision(moved)
-            self._moved_port = moved
+            if moved == port:
+                # Up now, on the same port: it came on during the handshake.
+                self._log.debug("port %d answers now; handshaking again", port)
+                self._open_session_retrying_collision(port)
+                self._moved_port = None
+            else:
+                self._log.info(
+                    "secure port moved from %d to %d after %s; reconnecting there",
+                    port,
+                    moved,
+                    type(e).__name__,
+                )
+                self._open_session_retrying_collision(moved)
+                self._moved_port = moved
         self._rediscovery_backoff_s = 0.0
         self._next_rediscovery_ts = 0.0
 
@@ -1499,6 +1548,40 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except PeerInitiatedHandshakeError as e:
             self._log.debug("handshake collided with the appliance's own; retrying: %s", e)
             self._open_session(port)
+
+    def cancel_connect(self) -> None:
+        """End the handshake in flight: one started before the device came up
+        can only time out, holding the session lock until it does."""
+        cancel = getattr(self._connecting, "cancel_connect", None)
+        if cancel is not None:
+            cancel()
+
+    @callback
+    def async_device_announced(self) -> None:
+        """SSDP alive from the device: one that reads as dark is looked at now."""
+        self._announces = True
+        if self._closed or not self._failed_cycles:
+            return
+        if self._announce_task is not None and not self._announce_task.done():
+            return
+        self._log.debug("device announced itself; looking now")
+        self.cancel_connect()
+        self._announce_task = self.hass.async_create_background_task(
+            self._async_look_now(), name="localthings_announced"
+        )
+
+    async def _async_look_now(self) -> None:
+        async with self._session_lock:
+            # A cycle that held the lock may have found it answering already.
+            if self._closed or not self._failed_cycles:
+                return
+            # A session that just read standby still answers; any other is stale.
+            if self._session is not None and not self._standby_cycle:
+                await self.hass.async_add_executor_job(self._close_session)
+            self._consecutive_poll_timeouts = 0
+        self._rediscovery_backoff_s = 0.0
+        self._next_rediscovery_ts = 0.0
+        await self.async_refresh()
 
     def _rediscover_port(self, current: int) -> int | None:
         """The port the device now answers on, when a lookup is due (see
@@ -1522,6 +1605,8 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # ClientHello probe finds its moved port. It holds the session
                 # lock for seconds, so only where needed.
                 probe_scan=self._flat,
+                # A TV comes up during a handshake that started while it was off.
+                include_current=self.is_tv(),
             )
         except Exception as e:
             self._log.debug("secure port lookup failed: %s", e)
@@ -1579,7 +1664,11 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             on_notification=self._observe.on_notification,
             local_port=_local_source_port(host, self._other_hosts),
         )
-        sess.connect()
+        self._connecting = sess
+        try:
+            sess.connect()
+        finally:
+            self._connecting = None
         identity = None
         try:
             identity = read_identity(sess, None)
@@ -1663,6 +1752,10 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._subpoll_task is not None:
             self._subpoll_task.cancel()
             self._subpoll_task = None
+        if self._announce_task is not None:
+            self._announce_task.cancel()
+            self._announce_task = None
+        self.cancel_connect()
         self.av.close()
         await self.playback.async_close()
         await self.hass.async_add_executor_job(self._observe.close)
@@ -1798,7 +1891,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # _defer_reconnect_for), so the probe would only add its wait.
             if self._discovered and not self._session_answers(sess):
                 self._close_session()
-                raise RuntimeError(f"poll timed out and the session no longer answers: {e}") from e
+                raise DeviceSilent(f"poll timed out and the session no longer answers: {e}") from e
             raise
         except AuthRejected:
             raise
@@ -1820,12 +1913,8 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._close_session()
             reason = f" ({body})" if isinstance(body, str) else ""
             raise RuntimeError(f"poll: unexpected code {code:#04x}{reason}")
-        result = parse_device0_batch(body) if isinstance(body, list) else {}
-        # Refresh every enumerated sibling's seed on this same poll (issue
-        # #177) so its state doesn't freeze at enumeration time.
-        for subdevice in self.subdevices:
-            result.update(self._poll_subdevice_seed(subdevice))
-        return result
+        # Sibling seeds are read after this, see _async_poll_subdevice_seeds.
+        return parse_device0_batch(body) if isinstance(body, list) else {}
 
     def _session_answers(self, sess: Transport) -> bool:
         """True if `sess` still answers a request, whatever the answer.
@@ -1844,12 +1933,25 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
         return True
 
+    async def _async_poll_subdevice_seeds(self, resources: dict[str, dict]) -> None:
+        """Refresh every enumerated sibling's seed into `resources` (issue
+        #177), taking the session lock per sibling rather than for the whole
+        pass. On an 8-unit multi-split kit (MIM-H04N) the poll held the lock
+        ~13 s, so a write could wait that long; now it waits for one seed. A seed
+        read before a write that lands mid-pass is dropped by its settle
+        window, like any other stale poll."""
+        for subdevice in list(self.subdevices):
+            async with self._session_lock:
+                resources.update(
+                    await self.hass.async_add_executor_job(self._poll_subdevice_seed, subdevice)
+                )
+
     def _poll_subdevice_seed(self, subdevice: Subdevice) -> dict[str, dict]:
         """GET one subdevice's seed Collection, normalized to real hrefs. A
         sibling failing to answer is a debug log, never a failed poll -- the
         issue #177 reporter's /device/2 (an unused SmartThings slot) may not
         always respond, and the master must not go unavailable for that.
-        Blocking -- called from _poll_once, already in executor."""
+        Blocking."""
         sess = self._session
         if sess is None:
             return {}
@@ -1916,6 +2018,20 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._log.info("/device/0 answered 2.05; polling the Collection again")
         return True
 
+    def _reported_off(self) -> bool:
+        """True when the family's awake href last read off."""
+        awake = self._awake_href()
+        return awake is not None and reads_off(self.resource(awake))
+
+    def is_tv(self) -> bool:
+        """True for the TV family, the live one or the one the entry stored."""
+        return (self.device_type_name or self._entry.data.get(CONF_DEVICE_TYPE)) == "tv"
+
+    def _unread_hrefs(self) -> frozenset[str]:
+        """The family's advertised hrefs that discovery doesn't read."""
+        family = self.device_type_name or self._entry.data.get(CONF_DEVICE_TYPE)
+        return registry_for(family).unread_hrefs
+
     def _awake_href(self) -> str | None:
         """The family's DeviceRegistry.awake_href, once an entity is bound
         to it (before discovery, read_all checks it against /oic/res)."""
@@ -1930,63 +2046,76 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         Before discovery this reads everything /oic/res advertises; after it,
         bound and cold-tier hrefs minus hot/warm ones, which _run_subpolls
-        refreshes. No answer at all is treated as a dead session, and so is
-        no answer from the family's awake href: a board in network standby
-        answers the rest and is still off.
+        refreshes. A family with `read_per_href_lock` returns those unread, as
+        `_Polled.deferred`, for reads after the poll one per lock hold. No
+        answer at all is a dead session, and so is none from the family's awake
+        href, which is read first; its answer saying off raises
+        `BoardInStandby`.
         """
         awake = self._awake_href()
         if not self._discovered:
-            results = read_all(sess, self._oic_res(), logger=self._log, awake=awake)
+            results = read_all(
+                sess,
+                self._oic_res(),
+                logger=self._log,
+                awake=awake,
+                unread=self._unread_hrefs(),
+            )
         else:
             # A board back from off (failed cycles) is read in full at once:
             # its settings may have changed while it was dark.
             self._flat_poll = (
                 0 if self._failed_cycles else (self._flat_poll + 1) % self._FLAT_FULL_EVERY_N_POLLS
             )
+            results = {}
+            if awake is not None:
+                results = dict(
+                    iter_resources(sess, [awake], timeout=self._FLAT_TIMEOUT_S, logger=self._log)
+                )
+                if awake not in results:
+                    raise DeviceSilent(
+                        f"flat poll: liveness read of {awake} got no answer (network standby)"
+                    )
+                if reads_off(results[awake]):
+                    with contextlib.suppress(Exception):
+                        self._observe.apply(awake, results[awake], source="poll")
+                    raise BoardInStandby(f"{awake} reads off")
             if self._flat_poll != 0:
                 # One liveness GET. No answer fails the cycle, so a device
                 # switched off by its own remote reads as unreachable on the
                 # next poll. The awake href when the family has one, whose
                 # answer is kept; otherwise any answer to /oic/d counts.
-                if awake is not None:
-                    results = dict(
-                        iter_resources(
-                            sess, [awake], timeout=self._FLAT_TIMEOUT_S, logger=self._log
-                        )
-                    )
-                    if awake in results:
-                        return results
-                elif self._session_answers(sess):
-                    return {}
-                raise RuntimeError("flat poll: liveness read got no answer")
-            skip = set(self._hot_hrefs) | set(self._warm_hrefs)
+                if awake is not None or self._session_answers(sess):
+                    return results
+                raise DeviceSilent("flat poll: liveness read got no answer")
+            skip = set(self._hot_hrefs) | set(self._warm_hrefs) | {awake}
             # Hrefs not heard from this run go last, so their timeouts can't
             # use up the budget before the ones that answer are read.
             hrefs = sorted(
                 ({bound.href for bound in self.bound} | set(self._cold_hrefs)) - skip,
                 key=lambda href: (href in self._unconfirmed or href in self._pruned, href),
             )
-            if awake is not None and awake not in hrefs:
-                # First: the poll fails without it, so the budget can't run
-                # out on timeouts before it is read.
-                hrefs.insert(0, awake)
-            if not hrefs:
-                return {}
-            results = dict(
-                iter_resources(
-                    sess,
-                    hrefs,
-                    timeout=self._FLAT_TIMEOUT_S,
-                    budget=self._FLAT_BUDGET_S,
-                    logger=self._log,
-                    # async_close drops the session without the lock.
-                    stop=lambda: self._session is not sess,
+            if hrefs and results and self._read_per_href_lock:
+                # The awake read answered: the rest follows per href.
+                return _Polled(results, hrefs)
+            if hrefs:
+                if results:
+                    sess.pace()
+                results.update(
+                    iter_resources(
+                        sess,
+                        hrefs,
+                        timeout=self._FLAT_TIMEOUT_S,
+                        budget=self._FLAT_BUDGET_S,
+                        logger=self._log,
+                        # async_close drops the session without the lock.
+                        stop=lambda: self._session is not sess,
+                    )
                 )
-            )
+            elif not results:
+                return {}
         if not results:
-            raise RuntimeError("flat poll: no resource answered")
-        if awake is not None and awake not in results:
-            raise RuntimeError(f"flat poll: {awake} got no answer (network standby)")
+            raise DeviceSilent("flat poll: no resource answered")
         return results
 
     def _poll_hrefs_blocking(
@@ -2114,22 +2243,63 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if self._flat
                 else {}
             )
-            async with self._session_lock:
-                stop = threading.Event()
-                job = self.hass.async_add_executor_job(
-                    functools.partial(self._poll_hrefs_blocking, hrefs, stop=stop, **limits)
+            if self._flat and self._read_per_href_lock:
+                await self._async_read_per_href(hrefs, limits)
+                continue
+            if self._flat:
+                await self._async_subpoll_batch(hrefs, limits)
+                continue
+            # One lock hold per href, not per pass: a forced pass on an 8-unit
+            # multi-split reads ~60 hrefs (~14 s), and a write waited out all
+            # of it. Same reasoning as _async_poll_subdevice_seeds.
+            for href in hrefs:
+                await self._async_subpoll_batch([href], limits)
+
+    async def _async_read_per_href(
+        self, hrefs: list[str], limits: dict, *, apply: bool = True
+    ) -> dict[str, dict]:
+        """Flat reads, one lock hold per href: a key or write waits for
+        one read (~0.3 s) rather than the pass (up to 2.8 s). The budget counts
+        the reads, not the waits for the lock between them."""
+        results: dict[str, dict] = {}
+        left = limits["budget"]
+        for index, href in enumerate(hrefs):
+            if left <= 0:
+                self._log.debug("flat read budget spent; skipping %d hrefs", len(hrefs) - index)
+                break
+            read, held = await self._async_subpoll_batch(
+                [href], {**limits, "budget": left}, apply=apply
+            )
+            results.update(read)
+            left -= held
+        return results
+
+    async def _async_subpoll_batch(
+        self, hrefs: list[str], limits: dict, *, apply: bool = True
+    ) -> tuple[dict[str, dict], float]:
+        """Read `hrefs` under one hold of the session lock; returns the reps
+        and the time held."""
+        async with self._session_lock:
+            started = time.monotonic()
+            stop = threading.Event()
+            job = self.hass.async_add_executor_job(
+                functools.partial(
+                    self._poll_hrefs_blocking, hrefs, stop=stop, apply=apply, **limits
                 )
-                try:
-                    await asyncio.shield(job)
-                except asyncio.CancelledError:
-                    # Cancelling doesn't stop the thread, and the summary poll
-                    # takes the lock straight after cancelling this task: hold
-                    # it until the read in flight returns, skipping the rest.
-                    stop.set()
-                    await asyncio.wait({job})
-                    raise
-                except Exception as e:
-                    self._log.debug("sub-poll batch failed: %s", e)
+            )
+            results: dict[str, dict] = {}
+            try:
+                results = await asyncio.shield(job)
+            except asyncio.CancelledError:
+                # Cancelling doesn't stop the thread, and the summary poll
+                # takes the lock straight after cancelling this task: hold
+                # it until the read in flight returns, skipping the rest.
+                stop.set()
+                await asyncio.wait({job})
+                raise
+            except Exception as e:
+                self._log.debug("read of %s failed: %s", ", ".join(hrefs), e)
+            return results, time.monotonic() - started
 
     # ------------------------------------------------------------------
     # Discovery (runs once on first successful poll)
@@ -2851,6 +3021,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.device_type_name = device_type_name
             family = registry_for(device_type_name)
             self._subscribe_tiers = family.subscribe_tiers
+            self._read_per_href_lock = family.read_per_href_lock
             if family.write_settle_s is not None:
                 self._write_settle_s = family.write_settle_s
         # This partition saw the whole run, so its unbound list replaces the
@@ -3316,6 +3487,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._cold_hrefs = sorted(cold)
         family = registry_for(device_type_name)
         self._subscribe_tiers = family.subscribe_tiers
+        self._read_per_href_lock = family.read_per_href_lock
         if family.write_settle_s is not None:
             self._write_settle_s = family.write_settle_s
 
@@ -3569,6 +3741,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._failed_cycles:
             self._log.info("device answered again after %d failed cycles", self._failed_cycles)
             self._failed_cycles = 0
+            self.update_interval = timedelta(seconds=SUMMARY_INTERVAL_S)
 
     def _device_unreachable(self, what: str, e: Exception) -> dict[str, Any]:
         """End a cycle that got no data, either degraded or as a failure.
@@ -3584,6 +3757,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         `_defer_reconnect_for` (issue #254).
         """
         self._failed_cycles += 1
+        self._pace_dark_polls(e)
         if self._failed_cycles == 1:
             self._log.info("%s: %s", what, e)
         else:
@@ -3599,17 +3773,58 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # offline load whose entities registered before this first one.
         if self._failed_cycles == 1 and self._flat:
             self.hass.loop.call_soon(self.async_update_listeners)
-        # A flat board that stops answering is switched off or gone: its last
-        # state isn't carried on as an appliance's is.
         carried = self._discovered or self._carrying_off_state
-        if carried and self._cache.snapshot() and not self._flat:
-            self._log.debug("Full error:", exc_info=e)
-            return flatten(self.bound, self.entity_resources())
+        if carried and self._cache.snapshot():
+            # A device going quiet (a timeout, a refused or closed session,
+            # standby) is routine; only an unexpected error gets its trace.
+            if not isinstance(e, _ROUTINE_UNREACHABLE):
+                self._log.debug("Full error:", exc_info=e)
+            # A flat board that stops answering is switched off or gone: its
+            # last state isn't carried on as an appliance's is. A TV switched
+            # off is still not a failed update: its entities read unavailable
+            # through av.unreachable(), and no error is logged.
+            if not self._flat or (self.is_tv() and self.last_update_success):
+                return flatten(self.bound, self.entity_resources())
         raise UpdateFailed(f"{what}: {e}") from e
+
+    def _pace_dark_polls(self, e: Exception) -> None:
+        """Poll a dark TV whose announcements reach HA less often. A refused
+        session (a fatal alert) is a TV that answers, so it is not dark."""
+        refused = isinstance(e, SessionError) and not isinstance(e, SessionClosedError)
+        seconds = SUMMARY_INTERVAL_S
+        if self.is_tv() and self._announces and not refused:
+            doublings = min(self._failed_cycles - 1, 8)
+            seconds = min(SUMMARY_INTERVAL_S * 2**doublings, self._DARK_POLL_MAX_S)
+        self.update_interval = timedelta(seconds=seconds)
 
     # ------------------------------------------------------------------
     # DataUpdateCoordinator hook
     # ------------------------------------------------------------------
+
+    @contextlib.asynccontextmanager
+    async def _poll_lock(self):
+        """The session lock, held by the poll; `_polling` is true meanwhile."""
+        async with self._session_lock:
+            self._polling = True
+            try:
+                yield
+            finally:
+                self._polling = False
+
+    def is_known_off(self) -> bool:
+        """The awake href read off, no handshake completed, or two cycles
+        failed; one failed cycle of a board that answers is not enough."""
+        return (
+            self._standby_cycle
+            or (self._session is None and self._handshake_failed)
+            or self._failed_cycles >= 2
+        )
+
+    async def async_wait_for_poll(self) -> None:
+        """Return once the poll holding the session lock, if one is, is done."""
+        if self._polling:
+            async with self._session_lock:
+                pass
 
     async def _async_update_data(self) -> dict[str, Any]:
         # Stop any in-flight sub-poll before taking the session lock.
@@ -3618,21 +3833,32 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._subpoll_task = None
         self._note_other_hosts()
 
-        async with self._session_lock:
+        async with self._poll_lock():
+            # _standby_cycle keeps the last cycle's outcome until this one ends:
+            # a key sent during the poll is judged by it (av._known_off).
             try:
                 resources = await self.hass.async_add_executor_job(self._poll_once)
+                self._standby_cycle = False
                 self._mark_device_answered()
             except AuthRejected as e:
+                self._standby_cycle = False
                 await self.hass.async_add_executor_job(self._close_session)
                 raise ConfigEntryAuthFailed(str(e)) from e
             except DeviceIdentityMismatch as e:
                 # Reconnecting or rediscovering the port would only reach
                 # the same wrong appliance at the same address; what fixes
                 # it is the user pointing the entry at the right one.
+                self._standby_cycle = False
                 await self.hass.async_add_executor_job(self._close_session)
                 self._raise_identity_issue(e)
                 return self._device_unreachable("device identity mismatch", e)
+            except BoardInStandby as e:
+                # The session answers; the board is off. Kept open, so the
+                # next cycle's awake read is the whole poll.
+                self._standby_cycle = True
+                return self._device_unreachable("device in standby", e)
             except Exception as e:
+                self._standby_cycle = False
                 if self._closed:
                     # async_close closed the session under this read: nothing
                     # to reconnect, and no device failure to report.
@@ -3656,12 +3882,14 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     # per cycle, and the same wait again on every setup
                     # attempt while it stays dark (issue #269).
                     return self._device_unreachable("device unreachable", e)
-                if self._failed_cycles:
+                if self._failed_cycles or self._reported_off():
                     # Already reported dark, so the retry below can only
                     # repeat the failure. The 8888 transport needs this
                     # guard: its connect() never touches the network, so
                     # `_handshake_failed` never fires and a switched-off
                     # washer warned and polled twice every cycle (issue #269).
+                    # A board whose awake href last read off has gone from
+                    # standby to dark the same way.
                     await self.hass.async_add_executor_job(self._close_session)
                     return self._device_unreachable("device unreachable", e)
                 # A lone reconnect is routine (README's "Known device
@@ -3676,6 +3904,9 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await asyncio.sleep(self._RECONNECT_PAUSE_S)
                 try:
                     resources = await self.hass.async_add_executor_job(self._poll_once)
+                except BoardInStandby as e2:
+                    self._standby_cycle = True
+                    return self._device_unreachable("device in standby", e2)
                 except Exception as e2:
                     if isinstance(e2, DeviceIdentityMismatch):
                         self._raise_identity_issue(e2)
@@ -3695,6 +3926,13 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         )
                         self._observe.downgrade_to_poll()
                         self._resubscribe_due = True
+
+        if not self._flat:
+            await self._async_poll_subdevice_seeds(resources)
+        if isinstance(resources, _Polled):
+            hrefs, resources = resources.deferred, dict(resources)
+            limits = {"timeout": self._FLAT_TIMEOUT_S, "budget": self._FLAT_BUDGET_S}
+            resources.update(await self._async_read_per_href(hrefs, limits, apply=False))
 
         if not self._discovered:
             # One-time (issue #177): find sibling subdevices before the
@@ -3896,7 +4134,7 @@ class LocalThingsCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         optimistic_body overrides the cache update when the command payload
         differs from readable state; it is never sent to the device.
 
-        A description-level validate_fn (SwitchDesc and SelectDesc) rejects
+        A description-level validate_fn (SwitchDesc, SelectDesc, NumberDesc) rejects
         a write with a user-facing message ahead of write_fn's silent
         no-op. The remote-control check runs first, unconditionally, unless
         the user opted out via CONF_BYPASS_REMOTE_CONTROL (issue #54: some

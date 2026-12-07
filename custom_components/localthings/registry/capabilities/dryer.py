@@ -18,6 +18,7 @@ from .laundry import (
     OPTION_KIND_DRY,
     OPTION_KIND_DRY_TIME,
     OPTION_KIND_WATER_TEMPERATURE,
+    QUICK_DRIVE,
     bool_option_exists,
     bool_option_light,
     course_narrowed_options,
@@ -209,13 +210,16 @@ DRYER_COURSE = Capability(
         cycle_select(
             translation_key="dryer_cycle",
             icon="mdi:tumble-dryer",
-            table_href="/st/dryercourse/vs/0",
+            # AWM-M64 dryers (DV90F09F4SU2) report only AutoLinkCycle_<code>
+            # on /st/dryercourse and put the course table on /st/washercourse.
+            table_href=("/st/dryercourse/vs/0", "/st/washercourse/vs/0"),
             # Verbatim: an unknown code renders as-is instead of falling
             # into select._display's cosmetic camel-split (`3E` → `3 E`).
             display_fn=lambda value, resources: value,
         ),
         # DVE53BB8900TA3 reports door/panel lamp changes and accepts this while off.
         bool_option_light("drum_light", "mdi:lightbulb", "DrumLight"),
+        QUICK_DRIVE,
         _enable_option_switch("damp_alert", "mdi:bell-ring-outline", "MixedLoadBell"),
         # SeamlessControl keeps Smart Control on after a cycle. A TP6X_DRYER
         # DV80M8214AW held each write across a reload and readback (#889).

@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Svetlo"
       },
+      "ambient_light": {
+        "name": "Ambientné osvetlenie"
+      },
       "paired_hood_light": {
         "name": "Svetlo spárovaného digestora"
       },
@@ -1445,6 +1448,14 @@
           "high": "Vysoká"
         }
       },
+      "ambient_light_color": {
+        "name": "Farba ambientného osvetlenia",
+        "state": {
+          "natural": "Prirodzená",
+          "cool": "Studená",
+          "warm": "Teplá"
+        }
+      },
       "audio_prompt_language": {
         "name": "Jazyk hlasových výziev",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Pohyb"
       },
+      "robot_last_clean_start": {
+        "name": "Začiatok posledného upratovania"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Trvanie posledného upratovania"
+      },
+      "robot_last_clean_cells": {
+        "name": "Vyčistené bunky pri poslednom upratovaní"
+      },
+      "robot_last_clean_type": {
+        "name": "Typ posledného upratovania"
+      },
+      "robot_last_clean_suction": {
+        "name": "Sací výkon pri poslednom upratovaní"
+      },
+      "robot_last_clean_error": {
+        "name": "Chyba pri poslednom upratovaní"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Jazyk hlasovej odozvy"
+      },
+      "robot_speaker_level": {
+        "name": "Úroveň reproduktora"
+      },
       "oven_setpoint": {
         "name": "Požadovaná teplota"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Svetlo"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambientné osvetlenie podľa napájania"
+      },
       "led_night_light": {
         "name": "Nočné LED osvetlenie dvierok"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Predpierka"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rýchle zmrazovanie"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Umývanie Hi-Temp"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
       },
       "damp_alert": {
         "name": "Upozornenie na vlhké prádlo"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "Spotrebič odmietol nadviazanie spojenia DTLS z dôvodu nesúvisiaceho s certifikátom, pravdepodobne pre nezhodu protokolu alebo šifry. Presné upozornenie, ktoré odoslal, nájdete v protokole Home Assistant.",
       "cloud_unreachable": "Nepodarilo sa spojiť s cloudovou bránou Samsung a získať UUID potrebné na vytvorenie certifikátu tohto zariadenia. Skontrolujte prístup Home Assistant na internet a skúste to znova.",
       "unexpected_response": "Pripojenie k zariadeniu bolo úspešné, ale zariadenie nevrátilo použiteľný opis. Nemusí ísť o spotrebič podporovaný touto integráciou. Údaje odoslané zariadením nájdete v protokole Home Assistant.",
+      "tv_in_standby": "Televízor je v pohotovostnom režime. Zapnite ho a skúste to znova.",
       "cannot_connect": "K zariadeniu sa nedá pripojiť. Skontrolujte, či je IP adresa správna a či je spotrebič zapnutý a pripojený k vašej sieti.",
       "invalid_ca": "Certifikát CA alebo súkromný kľúč sa nepodarilo načítať. Overte, či je obsah PEM správny a či kľúč zodpovedá certifikátu.",
       "unknown": "Neočakávaná chyba. Podrobnosti nájdete v protokoloch Home Assistant.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "Konfigurácia už prebieha",
       "reconfigure_successful": "Adresa bola aktualizovaná",
       "no_entry_for_mac": "Žiadny nakonfigurovaný spotrebič nemá uloženú túto MAC adresu",
+      "second_interface": "Iné sieťové rozhranie nakonfigurovaného spotrebiča, ktorý stále odpovedá na svojej aktuálnej adrese",
       "reauth_successful": "Nový token zariadenia funguje; spotrebič sa znova pripája.",
       "reauth_unsupported": "Tento spotrebič tu nemá žiadne prihlasovacie údaje na obnovenie. Ak prestal odpovedať, odstráňte ho a pridajte znova."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bublinkové namáčanie nie je pri vybranom cykle dostupné."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive nie je k dispozícii pre zvolený cyklus."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Predpierka nie je pri vybranom cykle dostupná."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Ovládanie napájania nie je pre toto zariadenie k dispozícii"
     },
+    "tv_off": {
+      "message": "Televízor je vypnutý. Najprv ho zapnite."
+    },
     "wake_on_lan_failed": {
       "message": "Nepodarilo sa odoslať Wake-on-LAN do televízora: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Wake-on-LAN sa nepodarilo odoslať do televízora: žiadna sieťová cesta k {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Tepelné čerpadlo v aktuálnom režime neprijíma nastavenú teplotu. Na jej nastavenie prepnite zónu do režimu Kúrenie."
     }
   },
   "selector": {

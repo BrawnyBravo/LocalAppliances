@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Oświetlenie"
       },
+      "ambient_light": {
+        "name": "Oświetlenie nastrojowe"
+      },
       "paired_hood_light": {
         "name": "Oświetlenie sparowanego okapu"
       },
@@ -1445,6 +1448,14 @@
           "high": "Wysoka"
         }
       },
+      "ambient_light_color": {
+        "name": "Kolor oświetlenia nastrojowego",
+        "state": {
+          "natural": "Naturalny",
+          "cool": "Chłodny",
+          "warm": "Ciepły"
+        }
+      },
       "audio_prompt_language": {
         "name": "Język komunikatów głosowych",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Ruch"
       },
+      "robot_last_clean_start": {
+        "name": "Początek ostatniego sprzątania"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Czas ostatniego sprzątania"
+      },
+      "robot_last_clean_cells": {
+        "name": "Wyczyszczone komórki w ostatnim sprzątaniu"
+      },
+      "robot_last_clean_type": {
+        "name": "Typ ostatniego sprzątania"
+      },
+      "robot_last_clean_suction": {
+        "name": "Siła ssania w ostatnim sprzątaniu"
+      },
+      "robot_last_clean_error": {
+        "name": "Błąd ostatniego sprzątania"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Język komunikatów głosowych"
+      },
+      "robot_speaker_level": {
+        "name": "Poziom głośnika"
+      },
       "oven_setpoint": {
         "name": "Temperatura zadana"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Oświetlenie"
       },
+      "ambient_light_follows_power": {
+        "name": "Oświetlenie nastrojowe zgodne z zasilaniem"
+      },
       "led_night_light": {
         "name": "Nocne podświetlenie LED drzwi"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Pranie wstępne"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Szybkie mrożenie"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Speed Booster"
+      },
+      "hi_temp_wash": {
+        "name": "Zmywanie w wysokiej temperaturze"
+      },
+      "zone_booster": {
+        "name": "Wzmocnienie strefowe"
       },
       "damp_alert": {
         "name": "Alert wilgotnego wsadu"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "Urządzenie odrzuciło uzgadnianie DTLS z powodu niezwiązanego z certyfikatem, najprawdopodobniej przez niezgodność protokołu lub szyfru. Dokładny alert, który wysłało, znajdziesz w dzienniku Home Assistant.",
       "cloud_unreachable": "Nie udało się połączyć z bramą chmurową Samsunga, aby pobrać UUID potrzebny do wystawienia certyfikatu tego urządzenia. Sprawdź dostęp Home Assistant do internetu i spróbuj ponownie.",
       "unexpected_response": "Połączenie z urządzeniem powiodło się, ale nie zwróciło ono użytecznego opisu urządzenia. Może to nie być urządzenie obsługiwane przez tę integrację. To, co zostało wysłane, znajdziesz w dzienniku Home Assistant.",
+      "tv_in_standby": "Telewizor jest w trybie czuwania. Włącz go i spróbuj ponownie.",
       "cannot_connect": "Nie można połączyć się z urządzeniem. Sprawdź, czy adres IP jest poprawny oraz czy urządzenie jest włączone i podłączone do sieci.",
       "invalid_ca": "Nie udało się wczytać certyfikatu CA lub klucza prywatnego. Sprawdź, czy zawartość PEM jest poprawna i czy klucz pasuje do certyfikatu.",
       "unknown": "Nieoczekiwany błąd. Szczegóły znajdziesz w dziennikach Home Assistant.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "Konfiguracja jest już w toku",
       "reconfigure_successful": "Adres zaktualizowany",
       "no_entry_for_mac": "Żadne skonfigurowane urządzenie nie przechowuje tego adresu MAC",
+      "second_interface": "Inny interfejs sieciowy skonfigurowanego urządzenia, które nadal odpowiada pod obecnym adresem",
       "reauth_successful": "Nowy token urządzenia działa; urządzenie ponownie się łączy.",
       "reauth_unsupported": "To urządzenie nie ma tutaj poświadczeń do odnowienia. Jeśli przestało odpowiadać, usuń je i dodaj ponownie."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Namaczanie w pianie nie jest dostępne w wybranym cyklu."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive nie jest dostępne w wybranym cyklu."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pranie wstępne nie jest dostępne w wybranym cyklu."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Sterowanie zasilaniem jest niedostępne dla tego urządzenia"
     },
+    "tv_off": {
+      "message": "Telewizor jest wyłączony. Najpierw go włącz."
+    },
     "wake_on_lan_failed": {
       "message": "Nie udało się wysłać Wake-on-LAN do telewizora: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Nie udało się wysłać Wake-on-LAN do telewizora: brak trasy sieciowej do {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Pompa ciepła nie przyjmuje zadanej temperatury w bieżącym trybie. Przełącz strefę na Grzanie, aby ją ustawić."
     }
   },
   "selector": {

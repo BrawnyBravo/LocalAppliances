@@ -347,6 +347,9 @@
       "lamp": {
         "name": "Lampa"
       },
+      "ambient_light": {
+        "name": "Ambijentalno svetlo"
+      },
       "paired_hood_light": {
         "name": "Svetlo uparenog aspiratora"
       },
@@ -1456,6 +1459,14 @@
           "high": "Jako"
         }
       },
+      "ambient_light_color": {
+        "name": "Boja ambijentalnog svetla",
+        "state": {
+          "natural": "Prirodna",
+          "cool": "Hladna",
+          "warm": "Topla"
+        }
+      },
       "audio_prompt_language": {
         "name": "Jezik glasovnih obaveštenja",
         "state": {
@@ -2273,6 +2284,30 @@
       "robot_movement": {
         "name": "Kretanje"
       },
+      "robot_last_clean_start": {
+        "name": "Početak poslednjeg čišćenja"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Trajanje poslednjeg čišćenja"
+      },
+      "robot_last_clean_cells": {
+        "name": "Očišćene ćelije poslednjeg čišćenja"
+      },
+      "robot_last_clean_type": {
+        "name": "Vrsta poslednjeg čišćenja"
+      },
+      "robot_last_clean_suction": {
+        "name": "Snaga usisavanja poslednjeg čišćenja"
+      },
+      "robot_last_clean_error": {
+        "name": "Greška poslednjeg čišćenja"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Jezik glasovnih poruka"
+      },
+      "robot_speaker_level": {
+        "name": "Jačina zvučnika"
+      },
       "oven_setpoint": {
         "name": "Zadana vrednost"
       },
@@ -2516,6 +2551,9 @@
       "lamp": {
         "name": "Lampa"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambijentalno svetlo prati napajanje"
+      },
       "led_night_light": {
         "name": "Noćno LED svetlo na vratima"
       },
@@ -2536,6 +2574,9 @@
       },
       "pre_wash": {
         "name": "Pretpranje"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Brzo zamrzavanje"
@@ -2626,6 +2667,12 @@
       },
       "speed_booster": {
         "name": "Brzi booster (Speed Booster)"
+      },
+      "hi_temp_wash": {
+        "name": "Pranje na visokoj temperaturi"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
       },
       "damp_alert": {
         "name": "Upozorenje na vlagu"
@@ -2915,6 +2962,7 @@
       "handshake_failed": "Uređaj je odbio DTLS rukovanje iz razloga koji nije povezan sa sertifikatom, najverovatnije zbog nepodudaranja protokola ili šifarskog skupa (cipher suite). Dnevnik (log) Home Assistant-a beleži tačno upozorenje koje je poslao.",
       "cloud_unreachable": "Nije moguće pristupiti Samsungovom cloud mrežnom prolazu (gateway) radi preuzimanja UUID-a potrebnog za izradu sertifikata ovog uređaja. Proverite pristup internetu za Home Assistant i pokušajte ponovo.",
       "unexpected_response": "Povezivanje sa uređajem je uspešno, ali on nije vratio upotrebljiv opis uređaja. Možda to nije uređaj koji ova integracija podržava. Dnevnik (log) Home Assistant-a beleži šta je uređaj poslao.",
+      "tv_in_standby": "Televizor je u stanju pripravnosti. Uključite ga, pa pokušajte ponovo.",
       "cannot_connect": "Nije moguće povezivanje sa uređajem. Proverite da li je IP adresa tačna i da li je uređaj uključen i povezan na vašu mrežu.",
       "invalid_ca": "CA sertifikat ili privatni ključ se ne mogu učitati. Proverite da li je PEM sadržaj ispravan i da li ključ odgovara sertifikatu.",
       "unknown": "Neočekivana greška. Pogledajte dnevnike (logs) Home Assistant-a za više detalja.",
@@ -2931,6 +2979,7 @@
       "already_in_progress": "Proces konfiguracije je već u toku",
       "reconfigure_successful": "Adresa je ažurirana",
       "no_entry_for_mac": "Nijedan konfigurisani uređaj ne čuva tu MAC adresu",
+      "second_interface": "Drugi mrežni interfejs konfigurisanog uređaja, koji i dalje odgovara na trenutnoj adresi",
       "reauth_successful": "Novi token uređaja radi; uređaj se ponovo povezuje.",
       "reauth_unsupported": "Ovaj uređaj nema kredencijal koji se ovde može obnoviti. Ako je prestao da odgovara, uklonite ga i ponovo ga dodajte."
     },
@@ -3094,6 +3143,9 @@
     "bubble_soak_unavailable_for_cycle": {
       "message": "Natapanje mehurićima (Bubble Soak) nije dostupno na izabranom ciklusu."
     },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive nije dostupan za izabrani ciklus."
+    },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pretpranje nije dostupno na izabranom ciklusu."
     },
@@ -3220,6 +3272,9 @@
     "remote_power_unavailable": {
       "message": "Upravljanje napajanjem nije dostupno za ovaj uređaj"
     },
+    "tv_off": {
+      "message": "Televizor je isključen. Prvo ga uključite."
+    },
     "wake_on_lan_failed": {
       "message": "Slanje Wake-on-LAN televizoru nije uspelo: {error}"
     },
@@ -3276,6 +3331,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Slanje Wake-on-LAN televizoru nije uspelo: nema mrežne rute do {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Toplotna pumpa u trenutnom režimu ne prihvata zadatu temperaturu. Prebacite zonu na Grejanje da biste je podesili."
     }
   },
   "selector": {
