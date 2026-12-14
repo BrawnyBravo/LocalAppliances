@@ -418,6 +418,9 @@
       "channel_level_center": {
         "name": "Ниво централног канала"
       },
+      "channel_level_front": {
+        "name": "Ниво предњег канала"
+      },
       "channel_level_front_top": {
         "name": "Ниво предњег горњег канала"
       },
@@ -2816,20 +2819,24 @@
         "title": "Додајте Samsung уређај",
         "description": "Унесите IP адресу вашег Samsung уређаја. LocalThings га аутоматски подешава помоћу самопотписаног сертификата — већини уређаја ништа друго није потребно.",
         "data": {
-          "host": "IP адреса"
+          "host": "IP адреса",
+          "use_max_fragment_length": "Користи max_fragment_length"
         },
         "data_description": {
-          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50)."
+          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50).",
+          "use_max_fragment_length": "За уређаје који се током подешавања искључе са Wi-Fi мреже. Подешавање то већ само покушава када handshake истекне; означите да бисте га користили од почетка."
         }
       },
       "user_reuse": {
         "title": "Додајте Samsung уређај",
         "description": "Унесите IP адресу вашег Samsung уређаја. Акредитиви сертификационог тела (CA) са постојећег LocalThings уређаја ће бити поново искоришћени.",
         "data": {
-          "host": "IP адреса"
+          "host": "IP адреса",
+          "use_max_fragment_length": "Користи max_fragment_length"
         },
         "data_description": {
-          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50)."
+          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50).",
+          "use_max_fragment_length": "За уређаје који се током подешавања искључе са Wi-Fi мреже. Подешавање то већ само покушава када handshake истекне; означите да бисте га користили од почетка."
         }
       },
       "credential": {
@@ -2907,10 +2914,12 @@
         "title": "Промените адресу уређаја",
         "description": "Унесите тренутну IP адресу уређаја. Све остало у вези са овим уређајем остаје непромењено — његови ентитети, историја и аутоматизације се задржавају.",
         "data": {
-          "host": "IP адреса"
+          "host": "IP адреса",
+          "use_max_fragment_length": "Користи max_fragment_length"
         },
         "data_description": {
-          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50)."
+          "host": "Локална IP адреса вашег Samsung уређаја (нпр. 192.168.1.50).",
+          "use_max_fragment_length": "Означено: увек користи. Неозначено: прво обичан handshake, а max_fragment_length само ако истекне."
         }
       },
       "confirm_unknown_type": {
@@ -3139,6 +3148,9 @@
     },
     "resource_href_required": {
       "message": "Href ресурса је обавезан."
+    },
+    "write_href_query": {
+      "message": "Упис не може да садржи упит: {href} га садржи. Упишите на путању без њега."
     },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Натапање мехурићима (Bubble Soak) није доступно на изабраном циклусу."

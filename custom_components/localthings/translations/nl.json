@@ -418,6 +418,9 @@
       "channel_level_center": {
         "name": "Centerniveau"
       },
+      "channel_level_front": {
+        "name": "Niveau voor"
+      },
       "channel_level_front_top": {
         "name": "Topniveau voor"
       },
@@ -2816,20 +2819,24 @@
         "title": "Samsung-apparaat toevoegen",
         "description": "Voer het IP-adres van je Samsung-apparaat in. LocalThings stelt het automatisch in met een zelfondertekend certificaat; de meeste apparaten hebben verder niets nodig.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Voor apparaten die tijdens het instellen van wifi wegvallen. Het instellen probeert het al zelf na een verlopen handshake; vink aan om het meteen te gebruiken."
         }
       },
       "user_reuse": {
         "title": "Samsung-apparaat toevoegen",
         "description": "Voer het IP-adres van je Samsung-apparaat in. De CA-inloggegevens van een bestaand LocalThings-apparaat worden hergebruikt.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Voor apparaten die tijdens het instellen van wifi wegvallen. Het instellen probeert het al zelf na een verlopen handshake; vink aan om het meteen te gebruiken."
         }
       },
       "credential": {
@@ -2907,10 +2914,12 @@
         "title": "Apparaatadres wijzigen",
         "description": "Voer het huidige IP-adres van het apparaat in. De rest blijft ongewijzigd — de entiteiten, geschiedenis en automatiseringen blijven behouden.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Aangevinkt: altijd gebruiken. Niet aangevinkt: eerst een gewone handshake, max_fragment_length alleen als die verloopt."
         }
       },
       "confirm_unknown_type": {
@@ -3139,6 +3148,9 @@
     },
     "resource_href_required": {
       "message": "Een resource-href is vereist."
+    },
+    "write_href_query": {
+      "message": "Een schrijfactie kan geen query bevatten: {href} heeft er een. Schrijf naar het pad zonder query."
     },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak is niet beschikbaar voor het geselecteerde programma."
