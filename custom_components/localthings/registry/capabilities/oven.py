@@ -23,6 +23,7 @@ from ..capability import Capability
 from ..entities import (
     BinarySensorDesc,
     ButtonDesc,
+    LightDesc,
     NumberDesc,
     SelectDesc,
     SensorDesc,
@@ -378,6 +379,28 @@ def _option_switch_write(prefix):
     return write
 
 
+# The NI9100DW range reports one AmbientLightingColor_ token and no list of
+# supported colors; these three are the ones its SmartThings app offers, each
+# written and seen to change the light on that range.
+_AMBIENT_LIGHT_COLORS = ("Natural", "Cool", "Warm")
+
+
+def _ambient_light_write(p, rep, href=None):
+    if not isinstance(p, bool) or not rep.get("x.com.samsung.da.options"):
+        return None
+    return ["mode", "vs", "0"], {
+        "x.com.samsung.da.options": _option_write("AmbientLighting", "On" if p else "Off"),
+    }
+
+
+def _ambient_light_color_write(p, rep, href=None):
+    if p not in _AMBIENT_LIGHT_COLORS or not rep.get("x.com.samsung.da.options"):
+        return None
+    return ["mode", "vs", "0"], {
+        "x.com.samsung.da.options": _option_write("AmbientLightingColor", p),
+    }
+
+
 def _mode_setpoint_bounds(rep, resources):
     """The current (or held) mode's own range from modeSpec; None falls
     back to the static per-unit bounds below."""
@@ -525,6 +548,44 @@ def _probe_field(rep, field):
     return _int(item.get(field)) if item else None
 
 
+def _probe_target_bounds(rep, resources=None):
+    """(min, max, step) of the probe target from the board's own modeSpec."""
+    return cook.probe_bounds(resources) if resources else None
+
+
+def _probe_target_writable(rep, resources):
+    """A probe is plugged in, the board declares a probe range (none without a
+    modeSpec does) and a cook is under way. The probe's target is a second write
+    after the cavity's own, so it is never offered while the oven is idle."""
+    return (
+        _probe_connected(rep, resources)
+        and cook.probe_bounds(resources) is not None
+        and not cook.is_idle(resources)
+    )
+
+
+def _probe_target_write(p, rep, href=None, resources=None):
+    """Write the probe's target as item 1 of /temperatures/vs/0 on its own,
+    with the item's unit. Item 0 is the cavity's setpoint and is left alone."""
+    try:
+        temp = float(p)
+    except (TypeError, ValueError):
+        return None
+    item = _probe_item(rep)
+    bounds = _probe_target_bounds(rep, resources)
+    if item is None or bounds is None or cook.is_idle(resources or {}):
+        return None
+    min_v, max_v, step_v = bounds
+    value = int(round(temp / step_v) * step_v)
+    if not (min_v <= value <= max_v):
+        return None
+    body_item = {"x.com.samsung.da.id": _PROBE_ITEM_ID, "x.com.samsung.da.desired": str(value)}
+    unit = item.get("x.com.samsung.da.unit")
+    if unit:
+        body_item["x.com.samsung.da.unit"] = unit
+    return ["temperatures", "vs", "0"], {"x.com.samsung.da.items": [body_item]}
+
+
 def _probe_temp_unit(rep):
     item = _probe_item(rep)
     unit = item.get("x.com.samsung.da.unit") if item else None
@@ -593,9 +654,6 @@ OVEN_SETPOINT = Capability(
         ),
         # The food probe rides in the same items[] array as items[1], which
         # was being dropped (issue #490 -- only items[0] was ever read).
-        # Read-only on purpose: nothing in the corpus shows a probe target
-        # write being accepted, and this family discards even ordinary
-        # setpoint writes from idle (docs/investigations/oven-cycle-start.md).
         SensorDesc(
             key="food_probe_temp",
             dynamic_presence=True,
@@ -613,6 +671,28 @@ OVEN_SETPOINT = Capability(
             entity_category="diagnostic",
             exists_fn=_probe_connected,
             rep_fn=lambda rep: _probe_field(rep, "x.com.samsung.da.desired"),
+        ),
+        # Item 1 alone is accepted mid-cook on an NV7000BS. It follows the
+        # cavity's setpoint, which idle ovens discard, so it exists only mid-cook.
+        NumberDesc(
+            key="food_probe_target",
+            dynamic_presence=True,
+            mode="box",
+            field="x.com.samsung.da.items",
+            device_class="temperature",
+            unit_fn=_probe_temp_unit,
+            icon="mdi:thermometer-probe",
+            exists_fn=_probe_target_writable,
+            bounds_fn=_probe_target_bounds,
+            value_fn=lambda items: next(
+                (
+                    _int(i.get("x.com.samsung.da.desired"))
+                    for i in items or []
+                    if i.get("x.com.samsung.da.id") == _PROBE_ITEM_ID
+                ),
+                None,
+            ),
+            write_fn=_probe_target_write,
         ),
     ),
 )
@@ -836,6 +916,39 @@ OVEN_MODE = Capability(
             value_fn=lambda opts: _option_value(opts, "UpperLamp") == "On",
             write_fn=_option_switch_write("UpperLamp"),
             needs_remote_control=False,
+        ),
+        # The NI9100DW range's ambient lighting and its two settings. Every
+        # value of all three was written with Remote Control on and changed
+        # the range (the link switch shown toggling in the SmartThings app).
+        # Untried with Remote Control off, so these stay gated for now.
+        LightDesc(
+            key="ambient_light",
+            field="x.com.samsung.da.options",
+            icon="mdi:led-strip-variant",
+            exists_fn=_has_option("AmbientLighting"),
+            value_fn=lambda opts: _option_value(opts, "AmbientLighting") == "On",
+            write_fn=_ambient_light_write,
+        ),
+        SelectDesc(
+            key="ambient_light_color",
+            field="x.com.samsung.da.options",
+            icon="mdi:palette",
+            entity_category="config",
+            options=_AMBIENT_LIGHT_COLORS,
+            exists_fn=_has_option("AmbientLightingColor"),
+            value_fn=lambda opts: _option_value(opts, "AmbientLightingColor"),
+            write_fn=_ambient_light_color_write,
+        ),
+        # The app's "Link to On/Off State": on, the ambient light follows the
+        # range's power; off, it stays lit with the range off.
+        SwitchDesc(
+            key="ambient_light_follows_power",
+            field="x.com.samsung.da.options",
+            icon="mdi:link-variant",
+            entity_category="config",
+            exists_fn=_has_option("LinkToPowerAndAmbientLighting"),
+            value_fn=lambda opts: _option_value(opts, "LinkToPowerAndAmbientLighting") == "On",
+            write_fn=_option_switch_write("LinkToPowerAndAmbientLighting"),
         ),
         SwitchDesc(
             key="sound",

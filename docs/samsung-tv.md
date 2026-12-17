@@ -9,13 +9,21 @@ with Smart Monitors, plus its own entities:
   artwork from the content info and thumbnail otherwise. `play_media` tunes a
   channel, launches an app, or casts an image, video, HLS stream or YouTube link.
 - **Turn-on** by Wake-on-LAN, offered once the entry knows the TV's MAC. The OCF
-  endpoint is gone in standby, so no OCF power-on write is sent. Wi-Fi wake
+  endpoint is gone in standby, except during the TV's short wakes from network
+  standby, when the power switch is written instead (see below). Wi-Fi wake
   needs the TV's "Power On with Mobile" setting.
-- **Remote** (`remote.send_command` with `KEY_*` names or aliases), **notify**
-  (an on-screen pop-up), an **Open app** select and a **screen off** button.
+- **Remote** (`remote.send_command` with `KEY_*` names or aliases; while the TV
+  is off (in standby, unreachable, or two polls failed) a key fails at once with
+  "The TV is off", unless a turn-on is under way, which it waits for, up to 30
+  s. A `KEY_POWER` or `KEY_POWERON` sent first while the TV is off turns it on
+  as `remote.turn_on` does, and the keys after it wait for that), **notify** (an
+  on-screen pop-up), an **Open app** select and a **screen off** button.
 - The `search`, `open_settings`, `set_sleep_timer` and `forget_known_apps`
   actions.
 - A **picture mode** select.
+- A read-only **sound output** sensor (TV speaker, HDMI eARC, optical), with
+  the output list as attributes. The TV acknowledges output writes but doesn't
+  switch, so it is not a select ([sound output](investigations/tv-sound-output.md)).
 - Optional low-latency **camera casting**, off by default (below).
 
 Source and sound-mode names come from the TV; duplicate input names are
@@ -38,6 +46,38 @@ list. A temporarily absent list can appear later without re-adding the device.
 A CoAP success carrying `controlResponse.result=false` is still a refusal.
 This picture select does not opt into confirmation-on-refusal: that hardware
 finding concerned sound mode, not picture mode.
+
+## Off, standby and turning on
+
+- A TV that is off shows `off` on its media player and remote (`unavailable`
+  when no MAC is known to wake it); its other entities are unavailable.
+  Switching it off logs no error.
+- In standby the TV wakes for a moment every few minutes and answers with its
+  power switch off (measured on a QE85QN95A: 15 to 18 s every 5 minutes).
+  That answer reads as off, so those wakes don't bring its other entities
+  back with stale values. Any TV whose switch answers off is shown off; Art
+  Mode on The Frame and Ambient Mode have not been measured.
+- After a Wake-on-LAN turn-on, LocalThings cancels a connection attempt still
+  waiting on the TV that was off and looks for the TV again. The measured TV
+  was on the network 1 to 2 s after the packet.
+- A TV awake in network standby ignores the magic packet (measured twice on a
+  QE85QN95A) but turns on when its power switch is written. A turn-on that
+  finds the TV there writes the switch, once per standby wake; if the TV drops
+  back to standby first, the packet is sent again.
+- A TV turned on with its own remote or an app announces itself over SSDP.
+  With Home Assistant's SSDP integration loaded (part of the default
+  configuration), that announcement makes LocalThings look at once; without
+  it, the next poll finds the TV, within about 30 s.
+- Once Home Assistant's SSDP integration has reported the TV (a device it
+  already knew counts), a TV that is off is polled less often: every 30 s at
+  first, doubling to every 2 minutes. Its next power-on announcement finds it
+  at once. A TV that answers but refuses the connection is still polled every
+  30 s. Other devices keep the 30 s poll.
+- Discovery doesn't read three resources the QE85QN95A lists but doesn't
+  answer while on (`/sec/tv/remotecontrol`, `/sec/tv/launchnativeapp`,
+  `/autoreconnect/ap`), each of which would cost a read timeout.
+- Adding a TV whose power switch answers off (a standby wake) fails with "The
+  TV is in standby"; turn it on and try again.
 
 ## Camera casting
 
@@ -87,6 +127,13 @@ redacted for publication. Its `device0` list is only the fixture loader's wrappe
 for flat per-href resources; the TV does not serve a `/device/0` Collection.
 Resources absent from the cache or timed out are not fabricated. The capture's
 Game HDR current mode is not advertised as writable, so it is not a new option.
+
+A second fixture is the full 66-resource diagnostics download from a
+KQ77SC95AFXKR (2023, Korea) on 2026-12-08, TV on with an HDMI eARC soundbar,
+redacted the same way. On that TV the sound-mode list follows the input (a game
+mode on a console input), the Ambient Mode button enters Ambient Mode even on
+an OLED and `KEY_EXIT` leaves it, and `KEY_CHUP`/`KEY_CHDOWN` change channel on
+an HDMI set-top box over CEC (`KEY_PAUSE`/`KEY_PLAY` did nothing on that box).
 
 WSS remote tokens and external-speaker mute routing are not included. With
 external audio, the TV can report stale audio state: target the speaker entity

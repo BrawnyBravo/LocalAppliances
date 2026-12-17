@@ -29,6 +29,7 @@ from .registry.entities import PLATFORM_OF
 
 if TYPE_CHECKING:
     from .coordinator import LocalThingsCoordinator
+    from .registry.subdevices import Subdevice
 
 EntityId = tuple[str, str, str]
 
@@ -40,12 +41,28 @@ def bound_id(bound: BoundEntity) -> EntityId:
     return (PLATFORM_OF[type(bound.desc)], bound.subdevice.key, _key(bound))
 
 
+def by_id(
+    bounds: Iterable[BoundEntity], included: Callable[[BoundEntity], bool]
+) -> dict[EntityId, BoundEntity]:
+    """One bound per entity id. Alternative descriptors share an id on purpose
+    (one key over two hrefs or option tokens, each gated by its exists_fn), so
+    the one its own evidence includes wins, not whichever came last: the
+    ME7500D's Lamp light was built from the UpperLamp descriptor (#879)."""
+    chosen: dict[EntityId, BoundEntity] = {}
+    for bound in bounds:
+        ident = bound_id(bound)
+        if ident not in chosen or (not included(chosen[ident]) and included(bound)):
+            chosen[ident] = bound
+    return chosen
+
+
 def is_included(
     bound: BoundEntity,
     coordinator: LocalThingsCoordinator,
     *,
     live: bool = False,
     evidence: dict[str, dict] | None = None,
+    evidence_view: Callable[[Subdevice], dict] | None = None,
 ) -> bool:
     """Return False if the entity should not be registered for this device.
 
@@ -70,8 +87,9 @@ def is_included(
     load (issue #295) doesn't filter rehydrated entities away. Runtime
     presence checks use `live=True` so the saved snapshot can't freeze them.
     `evidence` judges against a discovery's resources the state cache
-    doesn't hold yet. A `requires_href` entity also needs the device to
-    have that href (coordinator.has_href).
+    doesn't hold yet; `evidence_view`, if given, supplies its canonical view
+    per subdevice, so a whole pass builds each view once. A `requires_href`
+    entity also needs the device to have that href (coordinator.has_href).
     """
     if bound.desc.requires_href and not coordinator.has_href(bound.desc.requires_href):
         return False
@@ -80,9 +98,12 @@ def is_included(
         if rep is None:
             return False
         if bound.desc.exists_fn is not None:
-            return bound.desc.exists_fn(
-                rep, coordinator.evidence_canonical(evidence, bound.subdevice)
+            view = (
+                evidence_view(bound.subdevice)
+                if evidence_view is not None
+                else coordinator.evidence_canonical(evidence, bound.subdevice)
             )
+            return bound.desc.exists_fn(rep, view)
         return _field_included(bound, rep)
     # live reads the one rep: last_resources copies the whole cache, and this
     # runs on every update for each dynamic-presence entity.
@@ -107,15 +128,21 @@ def _field_included(bound: BoundEntity, rep: dict) -> bool:
     return True  # rep_fn or no-field entities (ButtonDesc) are always included
 
 
+def _code(fn) -> object:
+    return getattr(fn, "__code__", fn)
+
+
 def binding(bound: BoundEntity) -> tuple:
-    """What a bound's entity is built from, compared without the
-    descriptor's callables: an expand_fn descriptor is a new object on
-    every discovery, so two bindings of the same entity are never equal."""
+    """What a bound's entity is built from. Callables compare by their code,
+    not identity: an expand_fn descriptor is a new object on every discovery,
+    but alternatives sharing an id (#879) differ in exists_fn and write_fn."""
     return (
         bound.href,
         bound.capability.href,
         type(bound.desc),
         bound.desc.key,
+        _code(bound.desc.exists_fn),
+        _code(getattr(bound.desc, "write_fn", None)),
         bound.instance,
         bound.key_override,
         bound.instance_name,

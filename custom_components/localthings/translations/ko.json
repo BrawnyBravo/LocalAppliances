@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "스테이션 누수"
+      },
+      "uv_sterilization": {
+        "name": "UV 살균"
+      },
+      "energy_saving_active": {
+        "name": "에너지 절약 작동 중"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "블루투스 페어링"
+      },
+      "ambient_mode": {
+        "name": "앰비언트 모드"
       },
       "screen_off": {
         "name": "화면 끄기"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "램프"
       },
+      "ambient_light": {
+        "name": "무드 조명"
+      },
       "paired_hood_light": {
         "name": "연동 후드 조명"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "설정 온도"
+      },
+      "food_probe_target": {
+        "name": "온도 프로브 목표"
       },
       "paired_hood_shutoff_timer": {
         "name": "연동 후드 자동 꺼짐 타이머"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "센터 레벨"
+      },
+      "channel_level_front": {
+        "name": "프런트 레벨"
       },
       "channel_level_front_top": {
         "name": "프런트 탑 레벨"
@@ -662,7 +680,10 @@
           "ad": "셔츠/블라우스",
           "ae": "속옷",
           "af": "스웨터",
-          "b0": "액세서리"
+          "b0": "액세서리",
+          "92": "송풍",
+          "b4": "아웃도어케어",
+          "95": "시간건조"
         }
       },
       "dryer_cycle_table_03": {
@@ -1430,6 +1451,14 @@
           "high": "강"
         }
       },
+      "ambient_light_color": {
+        "name": "무드 조명 색상",
+        "state": {
+          "natural": "주백색",
+          "cool": "주광색",
+          "warm": "전구색"
+        }
+      },
       "audio_prompt_language": {
         "name": "음성 안내 언어",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "강력",
           "light": "가볍게"
         }
+      },
+      "vertical_angle": {
+        "name": "상하 날개 각도"
+      },
+      "horizontal_angle": {
+        "name": "좌우 날개 각도"
       }
     },
     "sensor": {
@@ -1910,7 +1945,7 @@
         "name": "탐침 온도계 현재 온도"
       },
       "progress": {
-        "name": "진행률",
+        "name": "진행 단계",
         "state": {
           "idle": "대기",
           "delaywash": "예약 시작",
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "설치 유형"
       },
+      "bluetooth_connection_type": {
+        "name": "블루투스 연결 유형"
+      },
       "audio_codec": {
         "name": "오디오 코덱"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "이동"
+      },
+      "robot_last_clean_start": {
+        "name": "마지막 청소 시작"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "마지막 청소 소요 시간"
+      },
+      "robot_last_clean_cells": {
+        "name": "마지막 청소에서 청소한 셀"
+      },
+      "robot_last_clean_type": {
+        "name": "마지막 청소 유형"
+      },
+      "robot_last_clean_suction": {
+        "name": "마지막 청소 흡입력"
+      },
+      "robot_last_clean_error": {
+        "name": "마지막 청소 오류"
+      },
+      "robot_voice_feedback_language": {
+        "name": "음성 안내 언어"
+      },
+      "robot_speaker_level": {
+        "name": "스피커 볼륨"
       },
       "oven_setpoint": {
         "name": "설정 온도"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "배터리 상태"
+      },
+      "deodorization_filter_usage": {
+        "name": "탈취 필터 사용량"
+      },
+      "deodorization_filter_status": {
+        "name": "탈취 필터 상태",
+        "state": {
+          "normal": "정상",
+          "wash": "세척 필요",
+          "replace": "교체 필요"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "집진 필터 사용량"
+      },
+      "dust_collector_filter_status": {
+        "name": "집진 필터 상태",
+        "state": {
+          "normal": "정상",
+          "wash": "세척 필요",
+          "replace": "교체 필요"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "UV 살균 유형"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "램프"
       },
+      "ambient_light_follows_power": {
+        "name": "전원 연동 무드 조명"
+      },
       "led_night_light": {
         "name": "도어 LED 야간 조명"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "예비 세탁"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "급속 냉동"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "스피드 부스터"
       },
+      "hi_temp_wash": {
+        "name": "고온 세척"
+      },
+      "zone_booster": {
+        "name": "부분 강력 세척"
+      },
       "damp_alert": {
         "name": "다림질 알림"
+      },
+      "stay_connect": {
+        "name": "연결 유지"
       },
       "extra_rinse": {
         "name": "헹굼 추가"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "조명"
+      },
+      "ai_energy_mode": {
+        "name": "AI 절약 모드"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "삼성 가전제품 추가",
         "description": "삼성 가전제품의 IP 주소를 입력하세요. LocalThings가 자체 서명 인증서로 자동으로 설정하며, 대부분의 가전제품은 그 외에 아무것도 필요하지 않습니다.",
         "data": {
-          "host": "IP 주소"
+          "host": "IP 주소",
+          "use_max_fragment_length": "max_fragment_length 사용"
         },
         "data_description": {
-          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50)."
+          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50).",
+          "use_max_fragment_length": "설정 중 Wi-Fi 연결이 끊기는 가전용입니다. 핸드셰이크 시간이 초과되면 설정이 자동으로 시도합니다. 처음부터 사용하려면 선택하세요."
         }
       },
       "user_reuse": {
         "title": "삼성 가전제품 추가",
         "description": "삼성 가전제품의 IP 주소를 입력하세요. 기존 LocalThings 가전제품의 CA 인증 정보를 다시 사용합니다.",
         "data": {
-          "host": "IP 주소"
+          "host": "IP 주소",
+          "use_max_fragment_length": "max_fragment_length 사용"
         },
         "data_description": {
-          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50)."
+          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50).",
+          "use_max_fragment_length": "설정 중 Wi-Fi 연결이 끊기는 가전용입니다. 핸드셰이크 시간이 초과되면 설정이 자동으로 시도합니다. 처음부터 사용하려면 선택하세요."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "가전제품 주소 변경",
         "description": "가전제품의 현재 IP 주소를 입력하세요. 이 기기의 나머지 설정은 그대로 유지되며 엔티티, 기록, 자동화도 보존됩니다.",
         "data": {
-          "host": "IP 주소"
+          "host": "IP 주소",
+          "use_max_fragment_length": "max_fragment_length 사용"
         },
         "data_description": {
-          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50)."
+          "host": "삼성 가전제품의 로컬 IP 주소입니다(예: 192.168.1.50).",
+          "use_max_fragment_length": "선택: 항상 사용합니다. 선택 해제: 먼저 일반 핸드셰이크를 시도하고 시간이 초과될 때만 max_fragment_length를 사용합니다."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "새 기기 인증서를 수락하시겠습니까?",
         "description": "{host}의 기기가 이 항목을 설정할 때와 다른 보안 인증서를 제시했습니다. 아직 아무것도 보내지 않았습니다.\n\n기록된 인증서:\n{old_fingerprint}\n\n지금 제시된 인증서:\n{new_fingerprint}\n\n자신의 기기임이 확실한 경우에만 계속하세요(예: 수리, 초기화 또는 보드 교체 후). 제출하면 새 인증서를 수락하고 이 항목의 액세스 토큰을 보냅니다. 항목을 그대로 두려면 이 창을 닫으세요."
+      },
+      "non_appliance_stack": {
+        "title": "이 주소에서 가전제품을 찾지 못했습니다",
+        "description": "{host}이(가) 응답했지만 가전제품 자체의 서비스가 아니라 보조 OCF 서비스만 응답했습니다. 삼성 가전제품은 자체 서비스와 함께 이 보조 서비스를 실행하며, 일부는 절전 또는 대기 상태일 때 보조 서비스만 응답하게 둡니다. LocalThings가 가전제품 자체의 서비스를 찾았지만 발견하지 못했습니다. 보통 다음 중 하나입니다.\n\n- **가전제품이 절전 또는 대기 상태입니다.** 깨워 주세요. TV나 사운드바를 켜거나 가전제품의 화면 또는 조작부를 누른 뒤 1분 안에 다시 시도하세요.\n- **Home Assistant가 가전제품의 검색 트래픽을 볼 수 없습니다.** 같은 서브넷과 VLAN에 있어야 합니다. Docker 브리지 네트워크의 Home Assistant 컨테이너는 해당되지 않으므로 호스트 네트워크나 macvlan 네트워크를 사용하세요.\n\n사전 공유 키로는 해결되지 않습니다. 보조 서비스는 모든 자격 증명을 거부하므로 먼저 가전제품 자체의 서비스에 연결되어야 합니다.",
+        "menu_options": {
+          "retry_probe": "다시 시도",
+          "user": "다른 주소 입력"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "해당 주소의 로컬 API 포트 범위에는 연결할 수 있지만, DTLS 핸드셰이크에 응답하는 서버가 없습니다. IP 주소가 네트워크의 다른 기기가 아닌 해당 가전제품의 주소인지 확인하세요.",
       "exec_memory_denied": "Home Assistant가 DTLS 라이브러리의 콜백에 필요한 실행 가능 메모리를 만들 수 없어 핸드셰이크를 시작조차 하지 못했습니다. 기기 문제가 아니라 Home Assistant 호스트의 설정 문제입니다. systemd로 설치했다면 Home Assistant 서비스 유닛에서 MemoryDenyWriteExecute=no로 설정하거나 해당 줄을 삭제한 뒤 다시 시작하세요. SELinux의 deny_execmem 설정이나 보안 강화 커널도 같은 문제를 일으킬 수 있습니다. 정확한 오류는 Home Assistant 로그에 있습니다.",
       "appliance_no_dtls": "해당 주소는 삼성 가전제품입니다. 암호화되지 않은 검색 채널을 통해 모델을 \"{model}\"(으)로 알리고 보안 포트를 {port}(으)로 알렸지만, 해당 포트에서 DTLS 핸드셰이크를 완료하지 못했습니다. 주소 자체는 문제가 아닙니다. 가전제품 조작부에서 스마트 컨트롤 등의 설정이 꺼져 있지 않은지 확인하고, 정확한 실패 원인은 Home Assistant 로그에서 확인하세요.",
-      "non_appliance_stack": "해당 IP 주소에서 응답이 있었지만 가전제품이 아닌 OCF 서비스로 확인되었습니다. 일부 삼성 가전제품은 자체 서비스 외에 이런 서비스를 함께 실행하며, LocalThings는 Home Assistant가 같은 네트워크 세그먼트에 있을 때만 그 뒤의 가전제품을 찾을 수 있습니다. Home Assistant와 가전제품을 같은 서브넷과 VLAN에 둔 뒤 다시 시도하세요.",
+      "non_appliance_stack": "해당 IP 주소에서 응답이 있었지만 가전제품 자체의 서비스가 아니라 보조 OCF 서비스만 응답했습니다. 가전제품이 절전 또는 대기 상태라면 깨운 뒤 다시 시도하세요. 그렇지 않다면 Home Assistant가 가전제품과 같은 서브넷과 VLAN에 있어야 하며 Docker 브리지 네트워크에 있으면 안 됩니다.",
       "multiple_appliances": "해당 IP 주소에서 둘 이상의 삼성 가전제품이 응답하며, LocalThings는 아직 그중 하나를 선택할 수 없습니다. LocalAppliances 이슈 트래커에 Home Assistant 로그와 함께 알려 주세요.",
       "handshake_timeout": "가전제품이 로컬 API 포트에서 응답했지만 재시도 후에도 DTLS 핸드셰이크를 완료하지 않았습니다. 다시 시도하세요. 계속 실패하면 가전제품을 다시 시작하면 아직 유지 중인 연결이 정리됩니다. 정확한 오류는 Home Assistant 로그에서 확인할 수 있습니다.",
       "cert_rejected": "가전제품이 인증서를 거부했습니다. CA 인증서와 키가 이 가전제품에서 신뢰하는 AC14K_M CA의 것이 아니거나 서로 일치하지 않을 가능성이 큽니다. 가전제품이 보낸 정확한 경고는 Home Assistant 로그에 기록됩니다.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "인증서와 관련 없는 이유로 가전제품이 DTLS 핸드셰이크를 거부했습니다. 프로토콜이나 암호화 방식이 일치하지 않을 가능성이 큽니다. 가전제품이 보낸 정확한 경고는 Home Assistant 로그에 기록됩니다.",
       "cloud_unreachable": "이 기기의 인증서 발급에 필요한 UUID를 가져오기 위해 삼성 클라우드 게이트웨이에 연결할 수 없습니다. Home Assistant의 인터넷 연결을 확인한 후 다시 시도하세요.",
       "unexpected_response": "기기에 연결했지만 사용할 수 있는 기기 설명을 반환하지 않았습니다. 이 통합 구성요소에서 지원하는 가전제품이 아닐 수 있습니다. 기기가 보낸 내용은 Home Assistant 로그에 기록됩니다.",
+      "tv_in_standby": "TV가 대기 모드입니다. TV를 켠 후 다시 시도하세요.",
       "cannot_connect": "기기에 연결할 수 없습니다. IP 주소가 올바른지, 그리고 가전제품이 켜져 있고 네트워크에 연결되어 있는지 확인하세요.",
       "invalid_ca": "CA 인증서 또는 개인 키를 불러올 수 없습니다. PEM 내용이 올바르고 키가 인증서와 일치하는지 확인하세요.",
       "unknown": "예기치 않은 오류가 발생했습니다. 자세한 내용은 Home Assistant 로그에서 확인하세요.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "구성이 이미 진행 중입니다",
       "reconfigure_successful": "주소가 업데이트되었습니다",
       "no_entry_for_mac": "해당 MAC 주소를 저장한 가전제품이 없습니다",
+      "second_interface": "구성된 가전제품의 다른 네트워크 인터페이스이며, 해당 가전제품은 현재 주소에서 계속 응답합니다",
       "reauth_successful": "새 기기 토큰이 작동합니다. 가전제품이 다시 연결 중입니다.",
       "reauth_unsupported": "이 가전제품에는 여기서 갱신할 자격 증명이 없습니다. 응답하지 않으면 제거한 뒤 다시 추가하세요."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "리소스 href가 필요합니다."
     },
+    "write_href_query": {
+      "message": "쓰기에는 쿼리를 포함할 수 없습니다: {href}에 쿼리가 있습니다. 쿼리 없이 경로에 쓰세요."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "선택한 코스에서는 버블 불림을 사용할 수 없습니다."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "선택한 코스에서는 QuickDrive를 사용할 수 없습니다."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "선택한 코스에서는 예비 세탁을 사용할 수 없습니다."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "이 기기에서는 전원 제어를 사용할 수 없습니다"
     },
+    "tv_off": {
+      "message": "TV가 꺼져 있습니다. 먼저 TV를 켜세요."
+    },
     "wake_on_lan_failed": {
       "message": "TV에 Wake-on-LAN을 보낼 수 없습니다: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "알림 메시지가 비어 있습니다."
     },
+    "audio_notification_unsupported": {
+      "message": "이 기기는 오디오 알림을 재생할 수 없습니다."
+    },
+    "audio_notification_media_type": {
+      "message": "사운드바는 오디오를 알림으로 재생합니다(music, url 또는 audio/* 형식). {media_type}은(는) 지원하지 않습니다."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url}은(는) 오디오 파일에 대한 http(s) 링크가 아닙니다."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "사운드바용 오디오를 변환하지 못했습니다: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant에 사운드바가 오디오를 다운로드할 수 있는 로컬 URL이 없습니다. 설정 > 시스템 > 네트워크에서 로컬 네트워크 URL을 설정하세요."
+    },
     "settings_unsupported": {
       "message": "이 기기에는 제어할 수 있는 TV 설정 메뉴가 없습니다."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "TV에 Wake-on-LAN을 보낼 수 없습니다: {targets}(으)로 가는 네트워크 경로가 없습니다."
+    },
+    "setpoint_not_adjustable": {
+      "message": "히트펌프가 현재 모드에서는 설정 온도를 받지 않습니다. 설정하려면 구역을 난방으로 전환하세요."
     }
   },
   "selector": {

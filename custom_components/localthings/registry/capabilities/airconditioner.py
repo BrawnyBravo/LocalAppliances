@@ -35,6 +35,7 @@ from .common import (
     int_or_none,
     normalize_temp_unit,
 )
+from .ehs import OUTDOOR_TEMPERATURE as _EHS_OUTDOOR_TEMPERATURE
 from .laundry import option_write
 
 
@@ -1869,6 +1870,16 @@ WINDSLEEP = Capability(
     ),
 )
 
+# All five AIM-H04N indoor units report the same outdoor reading (#789), so the
+# sensor is diagnostic and disabled by default.
+OUTDOOR_TEMPERATURE = replace(
+    _EHS_OUTDOOR_TEMPERATURE,
+    entities=tuple(
+        replace(e, entity_category="diagnostic", enabled_default=False)
+        for e in _EHS_OUTDOOR_TEMPERATURE.entities
+    ),
+)
+
 # /sensors/vs/0 items[] carry live air-quality readings. CleanLevel is
 # corroborated as numeric by a top-level x.com.samsung.da.cleanLevel scalar,
 # so it's a measurement. Dust/FineDust/SuperFineDust are PM10/PM2.5/PM1 in
@@ -2093,12 +2104,10 @@ _AC_IGNORED = [
     # populates it.
     "/auxiliaryheater/vs/0",
     # System-AC per-indoor-subdevice records (AIM-H04N): the subdevice identity
-    # (read by registry.subdevices), an empty action endpoint, the outdoor-unit
-    # temperature, and the windlong mode option -- none a user entity yet. The
-    # outdoor temp is a candidate follow-up sensor (#789).
+    # (read by registry.subdevices), an empty action endpoint, and the windlong
+    # mode option, which no unit has been tested on yet (#789).
     "/subdevice/vs/0",
     "/actions/vs/0",
-    "/temperatures/outside/vs/0",
     "/modeoption/windlong/vs/0",
 ]
 
@@ -2108,8 +2117,40 @@ _AC_IGNORED = [
 COVERAGE = [
     Capability(href=h, poll_tier="warm")
     for h in CLIMATE_CONSUMED_HREFS
-    if h not in (HREF_TEMP_CURRENT, HREF_TEMPS_VS)
+    if h not in (HREF_TEMP_CURRENT, HREF_TEMPS_VS, HREF_WIND_OSCILLATION)
 ] + [Capability(href=h) for h in _AC_IGNORED]
+
+
+# A TP1X_DA-AC-RAC-01011's fixed vane positions (#929): each axis reports an
+# angle step and the steps it supports, which the SmartThings app sets while
+# that axis is fixed. The write fixes the axis with the angle, as the app only
+# offers one while fixed; unconfirmed on hardware.
+def _angle_write(axis):
+    def _write(p, rep, href=None):
+        if p not in (rep.get(f"supported{axis.title()}Angle") or ()):
+            return None
+        return ["wind", "oscillation", "vs", "0"], {axis: "Fix", f"{axis}Angle": p}
+
+    return _write
+
+
+WIND_OSCILLATION = Capability(
+    href=HREF_WIND_OSCILLATION,
+    poll_tier="warm",
+    entities=tuple(
+        SelectDesc(
+            key=f"{axis}_angle",
+            field=f"{axis}Angle",
+            icon="mdi:arrow-oscillating-off",
+            options_field=f"supported{axis.title()}Angle",
+            exists_fn=lambda rep, resources, axis=axis: bool(
+                rep.get(f"supported{axis.title()}Angle")
+            ),
+            write_fn=_angle_write(axis),
+        )
+        for axis in ("vertical", "horizontal")
+    ),
+)
 
 
 # A 4-way cassette's per-side vanes (#704, TP1X_DA-AC-SAC-01001): one field

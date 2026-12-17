@@ -15,6 +15,11 @@
 
 </p>
 
+<p align="center">
+  <img alt="GitHub Downloads (all assets, latest release)" src="https://img.shields.io/github/downloads/BrawnyBravo/LocalAppliances/latest/total?label=release%20downloads&color=dodgerblue">
+  <img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/BrawnyBravo/LocalAppliances/total?label=total%20downloads&color=dodgerblue">
+</p>
+
 # LocalAppliances
 
 **Control your Samsung appliances from Home Assistant over your home network, with no cloud account.**
@@ -53,7 +58,7 @@ LocalThings connects Home Assistant to Samsung washers, dryers, refrigerators, a
 | Air monitor | Range and range hood |
 | Air purifier | Refrigerator, kimchi refrigerator, wine cellar |
 | Cooktop, gas, radiant electric and induction; some models read-only | Robot vacuum, early support |
-| Dehumidifier | Soundbar, media player, settings and status |
+| Dehumidifier | Soundbar, media player, [audio notifications](docs/soundbar-audio-notification.md), settings and status |
 | Dishwasher | Vacuum clean station |
 | Dryer | Washer and washer-dryer |
 | EHS heat pump | Water purifier |
@@ -101,7 +106,7 @@ When you add your first appliance, LocalThings contacts Samsung's servers once t
 
 A few appliances need one more step:
 
-- **Some appliances refuse the automatic certificate.** Setup then offers to import a pre-shared key, which LocalThings can't obtain for you. [Credential acquisition](docs/credential-acquisition.md) covers where one comes from. LocalThings is still working to understand these appliances, and its issue [#435](https://github.com/mbillow/localthings/issues/435), which setup also links to, has the plan and what's been found so far. LocalAppliances doesn't change how pre-shared keys work. Report how importing a key went here, not on that thread. Setup also offers the public `AC14K_M` CA certificate, which the `smartthings-local` project's [`setup_cert.py --fallback`](https://github.com/QuiteYellow/SmartThings-Local/blob/main/setup_cert.py) shows how to get, but no appliance that refused the automatic certificate has been reported to accept it.
+- **Some appliances refuse the automatic certificate.** Setup then offers to import a pre-shared key, which LocalThings can't obtain for you. [Credential acquisition](docs/credential-acquisition.md) records what owners have tried; none of it is a supported process yet, and some routes mean re-registering the appliance. LocalThings is still working to understand these appliances, and its issue [#435](https://github.com/mbillow/localthings/issues/435), which setup also links to, has the plan and what's been found so far. LocalAppliances doesn't change how pre-shared keys work. Report how importing a key went here, not on that thread. Setup also offers the public `AC14K_M` CA certificate, which the `smartthings-local` project's [`setup_cert.py --fallback`](https://github.com/QuiteYellow/SmartThings-Local/blob/main/setup_cert.py) shows how to get, but no appliance that refused the automatic certificate has been reported to accept it.
 - **Older appliances on TCP 8888 ask for a device token.** See [Older appliances on TCP 8888](#older-appliances-on-tcp-8888).
 
 You can rename devices. LocalThings identifies each appliance by its OCF device ID, not by its name or serial number. Some models ship the same serial number on every unit.
@@ -124,11 +129,17 @@ An appliance that exposes more than one device, such as each indoor unit of a mu
 
 **Keep appliances registered in SmartThings.** If you remove an appliance from SmartThings, it resets its network settings the next time it reaches Samsung's servers. It then drops off Wi-Fi until you set it up in the app again. This happens even if you block its internet access most of the time.
 
+**Some appliances drop off Wi-Fi during setup.** Some washers, dryers, fridges and heat pumps leave Wi-Fi for several seconds whenever setup tries to connect, and setup ends with a handshake timeout. These appliances need max_fragment_length, which keeps each DTLS message small enough to fit in one Wi-Fi frame. When a plain handshake times out, setup waits for the appliance to come back and tries once more with max_fragment_length. Only if that works does the entry keep using it. To use it from the start, tick **Use max_fragment_length** when adding the appliance or in **Reconfigure**. Unticking it in **Reconfigure** goes back to a plain handshake. Under max_fragment_length, some appliances can't send their full resource list in one reply. LocalThings then reads each resource on its own, and the entry's diagnostics show where its list of resources came from.
+
 **Some washers and dryers stop counting energy without SmartThings.** On the DA_WM_TP2_20_COMMON board (for example the WW80T654ALX and DV80T6220LX), the energy total stops increasing while the appliance can't reach SmartThings, and resumes once it reconnects. LocalThings can only show what the appliance records, so if your energy sensor stays at one value while cycles run, check that the appliance can reach Samsung's servers.
 
 ### Restarting while an appliance is powered off
 
 If Home Assistant restarts while an appliance is off, LocalThings loads the appliance's device and entities from the last successful setup. They show `unavailable` until the appliance answers, then recover without any action from you. This works for any appliance LocalThings has reached at least once. A new appliance must be reachable to set it up.
+
+If the appliance was already reported powered off when Home Assistant stopped, its entities instead keep that last state, showing it off, until it answers. Some washers stop answering on the local network a few minutes after they power themselves off, and stay silent until they are switched on at the machine or from the SmartThings app. Only the state saved when Home Assistant last stopped cleanly is used, and it is discarded as soon as the appliance answers again.
+
+This means a powered-off appliance does not show `unavailable` after a restart until it is next switched on. That includes one that is genuinely unreachable, for example because its IP address changed or its Wi-Fi is down: it shows off, just as an appliance that drops off the network while running keeps showing its last state.
 
 ### When an appliance's IP address changes
 
@@ -162,7 +173,7 @@ Some installations run several indoor units from one outdoor unit, all at one IP
 
 ## Reporting a capability gap
 
-If LocalThings doesn't recognize an appliance, or the appliance reports something LocalThings doesn't handle yet, a notice appears under **Settings > System > Repairs**. It points you to **Download diagnostics** on the device. LocalThings removes personal and network details from that download before you save it. It removes the account email, tokens, device IDs, MAC addresses, serial numbers, the Wi-Fi network name and password, the device's name, the name of a paired phone and the device's on/off history. You can attach the file to a [device-support issue](https://github.com/BrawnyBravo/LocalAppliances/issues/new?template=device-support.yml), and that is the fastest way to get an appliance supported.
+If LocalThings doesn't recognize an appliance, or the appliance reports something LocalThings doesn't handle yet, a notice appears under **Settings > System > Repairs**. It points you to **Download diagnostics** on the device. LocalThings removes personal and network details from that download before you save it. It removes the account email, tokens, MAC addresses, serial numbers, the Wi-Fi network name and password, the device's name, the name of a paired phone and the device's on/off history. It keeps the appliance's OCF device ID (`di` in `/oic/d` and `/oic/res`, `pi` in `/oic/p`, and `identity.ocf_device_id`), because LocalThings names every entity after it and the maintainers need it to match a report to the entities. On at least some appliances it is also the appliance's SmartThings device ID. The ID alone gives no access to the appliance or to your SmartThings account. You can attach the file to a [device-support issue](https://github.com/BrawnyBravo/LocalAppliances/issues/new?template=device-support.yml), and that is the fastest way to get an appliance supported.
 
 A diagnostics download can't show whether a command sticks or what order commands need. The `localthings.read_resource` and `localthings.write_resource` actions answer those questions by reading and writing an appliance's resources without going through its entities. See [Reading and writing resources directly](docs/resource-actions.md).
 

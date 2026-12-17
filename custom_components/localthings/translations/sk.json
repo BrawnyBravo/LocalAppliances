@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "Únik vody zo stanice"
+      },
+      "uv_sterilization": {
+        "name": "UV sterilizácia"
+      },
+      "energy_saving_active": {
+        "name": "Úspora energie aktívna"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "Spárovať Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Režim Ambient"
       },
       "screen_off": {
         "name": "Vypnúť obrazovku"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "Svetlo"
       },
+      "ambient_light": {
+        "name": "Ambientné osvetlenie"
+      },
       "paired_hood_light": {
         "name": "Svetlo spárovaného digestora"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "Požadovaná teplota"
+      },
+      "food_probe_target": {
+        "name": "Cieľová teplota sondy"
       },
       "paired_hood_shutoff_timer": {
         "name": "Časovač vypnutia spárovaného digestora"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "Úroveň stredu"
+      },
+      "channel_level_front": {
+        "name": "Úroveň predných"
       },
       "channel_level_front_top": {
         "name": "Úroveň predných horných"
@@ -662,7 +680,10 @@
           "ad": "Košele/blúzky",
           "ae": "Spodná bielizeň",
           "af": "Svetre",
-          "b0": "Doplnky"
+          "b0": "Doplnky",
+          "92": "Prevetranie",
+          "b4": "Starostlivosť o outdoorové oblečenie",
+          "95": "Časové sušenie"
         }
       },
       "dryer_cycle_table_03": {
@@ -1430,6 +1451,14 @@
           "high": "Vysoká"
         }
       },
+      "ambient_light_color": {
+        "name": "Farba ambientného osvetlenia",
+        "state": {
+          "natural": "Prirodzená",
+          "cool": "Studená",
+          "warm": "Teplá"
+        }
+      },
       "audio_prompt_language": {
         "name": "Jazyk hlasových výziev",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "Intenzívne",
           "light": "Ľahké"
         }
+      },
+      "vertical_angle": {
+        "name": "Zvislý uhol lamiel"
+      },
+      "horizontal_angle": {
+        "name": "Vodorovný uhol lamiel"
       }
     },
     "sensor": {
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "Typ inštalácie"
       },
+      "bluetooth_connection_type": {
+        "name": "Typ pripojenia Bluetooth"
+      },
       "audio_codec": {
         "name": "Zvukový kodek"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "Pohyb"
+      },
+      "robot_last_clean_start": {
+        "name": "Začiatok posledného upratovania"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Trvanie posledného upratovania"
+      },
+      "robot_last_clean_cells": {
+        "name": "Vyčistené bunky pri poslednom upratovaní"
+      },
+      "robot_last_clean_type": {
+        "name": "Typ posledného upratovania"
+      },
+      "robot_last_clean_suction": {
+        "name": "Sací výkon pri poslednom upratovaní"
+      },
+      "robot_last_clean_error": {
+        "name": "Chyba pri poslednom upratovaní"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Jazyk hlasovej odozvy"
+      },
+      "robot_speaker_level": {
+        "name": "Úroveň reproduktora"
       },
       "oven_setpoint": {
         "name": "Požadovaná teplota"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "Stav batérie"
+      },
+      "deodorization_filter_usage": {
+        "name": "Využitie deodoračného filtra"
+      },
+      "deodorization_filter_status": {
+        "name": "Stav deodoračného filtra",
+        "state": {
+          "normal": "Normálny",
+          "wash": "Umyť",
+          "replace": "Vymeniť"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Využitie filtra na zachytávanie prachu"
+      },
+      "dust_collector_filter_status": {
+        "name": "Stav filtra na zachytávanie prachu",
+        "state": {
+          "normal": "Normálny",
+          "wash": "Umyť",
+          "replace": "Vymeniť"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Typ UV sterilizácie"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "Svetlo"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambientné osvetlenie podľa napájania"
+      },
       "led_night_light": {
         "name": "Nočné LED osvetlenie dvierok"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "Predpierka"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rýchle zmrazovanie"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Umývanie Hi-Temp"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
+      },
       "damp_alert": {
         "name": "Upozornenie na vlhké prádlo"
+      },
+      "stay_connect": {
+        "name": "Zostať pripojený"
       },
       "extra_rinse": {
         "name": "Extra plákanie"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "Osvetlenie"
+      },
+      "ai_energy_mode": {
+        "name": "Režim AI Energy"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "Pridať spotrebič Samsung",
         "description": "Zadajte IP adresu svojho spotrebiča Samsung. LocalThings ho automaticky nastaví pomocou certifikátu s vlastným podpisom – väčšina spotrebičov nepotrebuje nič ďalšie.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Použiť max_fragment_length"
         },
         "data_description": {
-          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50)."
+          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50).",
+          "use_max_fragment_length": "Pre spotrebiče, ktoré sa počas nastavenia odpoja od Wi-Fi. Nastavenie to skúsi samo, keď handshake vyprší; zaškrtnite na použitie hneď od začiatku."
         }
       },
       "user_reuse": {
         "title": "Pridať spotrebič Samsung",
         "description": "Zadajte IP adresu svojho spotrebiča Samsung. Použijú sa prihlasovacie údaje CA z existujúceho spotrebiča v LocalThings.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Použiť max_fragment_length"
         },
         "data_description": {
-          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50)."
+          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50).",
+          "use_max_fragment_length": "Pre spotrebiče, ktoré sa počas nastavenia odpoja od Wi-Fi. Nastavenie to skúsi samo, keď handshake vyprší; zaškrtnite na použitie hneď od začiatku."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "Zmeniť adresu spotrebiča",
         "description": "Zadajte aktuálnu IP adresu spotrebiča. Všetko ostatné zostane zachované – jeho entity, história aj automatizácie.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Použiť max_fragment_length"
         },
         "data_description": {
-          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50)."
+          "host": "Lokálna IP adresa vášho spotrebiča Samsung (napr. 192.168.1.50).",
+          "use_max_fragment_length": "Zaškrtnuté: použiť vždy. Nezaškrtnuté: najprv bežný handshake a max_fragment_length len vtedy, keď vyprší."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "Prijať nový certifikát spotrebiča?",
         "description": "Spotrebič na adrese {host} predložil iný bezpečnostný certifikát než ten, s ktorým bola táto položka nastavená. Zatiaľ mu nebolo nič odoslané.\n\nUložený certifikát:\n{old_fingerprint}\n\nTeraz predložený certifikát:\n{new_fingerprint}\n\nPokračujte len vtedy, ak viete, že ide o váš spotrebič (napríklad po oprave, resete alebo výmene dosky). Odoslaním prijmete nový certifikát a pošlete mu prístupový token tejto položky; zatvorením dialógu ponecháte položku bez zmeny."
+      },
+      "non_appliance_stack": {
+        "title": "Na tejto adrese sa nenašiel žiadny spotrebič",
+        "description": "{host} odpovedal, ale len pomocnou službou OCF, nie službou samotného spotrebiča. Spotrebiče Samsung prevádzkujú túto pomocnú službu popri svojej vlastnej a niektoré v spánku alebo v pohotovostnom režime nechávajú odpovedať len ju. LocalThings hľadal vlastnú službu spotrebiča a nenašiel ju. Zvyčajne to znamená jedno z toho:\n\n- **Spotrebič spí alebo je v pohotovostnom režime.** Zobuďte ho: zapnite televízor alebo soundbar, alebo sa dotknite displeja či ovládacieho panela spotrebiča. Potom to do minúty skúste znova.\n- **Home Assistant nevidí zisťovaciu prevádzku spotrebiča.** Musí byť v rovnakej podsieti a VLAN. Kontajner Home Assistant v sieti Docker bridge sa nepočíta: použite sieť hostiteľa alebo sieť macvlan.\n\nPredzdieľaný kľúč tu nepomôže. Pomocná služba odmieta všetky prihlasovacie údaje, takže nastavenie musí najprv zastihnúť vlastnú službu spotrebiča.",
+        "menu_options": {
+          "retry_probe": "Skúsiť znova",
+          "user": "Zadať inú adresu"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "Porty v rozsahu lokálneho API sú na tejto adrese dostupné, ale žiadny neodpovedal na nadviazanie spojenia DTLS. Skontrolujte, či IP adresa patrí spotrebiču a nie inému zariadeniu vo vašej sieti.",
       "exec_memory_denied": "Home Assistant nemá povolené vytvárať spustiteľnú pamäť, ktorú knižnica DTLS potrebuje pre svoje spätné volania, takže handshake sa nemohol ani začať. Ide o nastavenie hostiteľa Home Assistant, nie o problém spotrebiča. Pri inštalácii so systemd nastavte v servisnej jednotke Home Assistant MemoryDenyWriteExecute=no (alebo riadok odstráňte) a službu reštartujte. To isté môže spôsobiť nastavenie deny_execmem v SELinuxe alebo zabezpečené jadrá. Presná chyba je v logu Home Assistant.",
       "appliance_no_dtls": "Na tejto adrese je spotrebič Samsung — cez nešifrovaný kanál zisťovania sa predstavil ako {model} a ako svoj zabezpečený port uviedol {port} — no nadviazanie spojenia DTLS na ňom nikdy nedokončil. Adresa teda nie je problém. Skontrolujte, či spotrebič nemá na paneli vypnuté diaľkové ovládanie alebo podobné nastavenie, a presnú príčinu zlyhania nájdete v protokole Home Assistant.",
-      "non_appliance_stack": "Na tejto IP adrese niečo odpovedalo, ale ohlásilo sa ako služba OCF, ktorá nie je spotrebičom. Niektoré spotrebiče Samsung ju prevádzkujú popri svojej vlastnej a LocalThings nájde spotrebič za ňou len vtedy, keď je Home Assistant v rovnakom segmente siete. Umiestnite Home Assistant a spotrebič do rovnakej podsiete a VLAN a skúste to znova.",
+      "non_appliance_stack": "Na tejto IP adrese niečo odpovedalo, ale len pomocná služba OCF, nie služba samotného spotrebiča. Ak spotrebič spí alebo je v pohotovostnom režime, zobuďte ho a skúste to znova. Inak musí byť Home Assistant v rovnakej podsieti a VLAN ako spotrebič, a nie v sieti Docker bridge.",
       "multiple_appliances": "Na tejto IP adrese odpovedá viac ako jeden spotrebič Samsung a LocalThings medzi nimi zatiaľ nevie vybrať. Nahláste to prosím v systéme hlásení chýb LocalAppliances a priložte log Home Assistanta.",
       "handshake_timeout": "Spotrebič odpovedal na porte lokálneho API, ale nedokončil nadviazanie spojenia DTLS ani po opakovanom pokuse. Skúste to znova. Ak to stále zlyháva, reštart spotrebiča uvoľní spojenia, ktoré ešte drží; presnú chybu nájdete v logu Home Assistantu.",
       "cert_rejected": "Spotrebič odmietol certifikát. Certifikát a kľúč CA pravdepodobne nepatria CA AC14K_M, ktorej tento spotrebič dôveruje, alebo sa navzájom nezhodujú. Presné upozornenie odoslané spotrebičom nájdete v protokole Home Assistant.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "Spotrebič odmietol nadviazanie spojenia DTLS z dôvodu nesúvisiaceho s certifikátom, pravdepodobne pre nezhodu protokolu alebo šifry. Presné upozornenie, ktoré odoslal, nájdete v protokole Home Assistant.",
       "cloud_unreachable": "Nepodarilo sa spojiť s cloudovou bránou Samsung a získať UUID potrebné na vytvorenie certifikátu tohto zariadenia. Skontrolujte prístup Home Assistant na internet a skúste to znova.",
       "unexpected_response": "Pripojenie k zariadeniu bolo úspešné, ale zariadenie nevrátilo použiteľný opis. Nemusí ísť o spotrebič podporovaný touto integráciou. Údaje odoslané zariadením nájdete v protokole Home Assistant.",
+      "tv_in_standby": "Televízor je v pohotovostnom režime. Zapnite ho a skúste to znova.",
       "cannot_connect": "K zariadeniu sa nedá pripojiť. Skontrolujte, či je IP adresa správna a či je spotrebič zapnutý a pripojený k vašej sieti.",
       "invalid_ca": "Certifikát CA alebo súkromný kľúč sa nepodarilo načítať. Overte, či je obsah PEM správny a či kľúč zodpovedá certifikátu.",
       "unknown": "Neočakávaná chyba. Podrobnosti nájdete v protokoloch Home Assistant.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "Konfigurácia už prebieha",
       "reconfigure_successful": "Adresa bola aktualizovaná",
       "no_entry_for_mac": "Žiadny nakonfigurovaný spotrebič nemá uloženú túto MAC adresu",
+      "second_interface": "Iné sieťové rozhranie nakonfigurovaného spotrebiča, ktorý stále odpovedá na svojej aktuálnej adrese",
       "reauth_successful": "Nový token zariadenia funguje; spotrebič sa znova pripája.",
       "reauth_unsupported": "Tento spotrebič tu nemá žiadne prihlasovacie údaje na obnovenie. Ak prestal odpovedať, odstráňte ho a pridajte znova."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "Vyžaduje sa href prostriedku."
     },
+    "write_href_query": {
+      "message": "Zápis nemôže obsahovať dopyt: {href} ho obsahuje. Zapíšte na cestu bez neho."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bublinkové namáčanie nie je pri vybranom cykle dostupné."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive nie je k dispozícii pre zvolený cyklus."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "Predpierka nie je pri vybranom cykle dostupná."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "Ovládanie napájania nie je pre toto zariadenie k dispozícii"
     },
+    "tv_off": {
+      "message": "Televízor je vypnutý. Najprv ho zapnite."
+    },
     "wake_on_lan_failed": {
       "message": "Nepodarilo sa odoslať Wake-on-LAN do televízora: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "Text oznámenia je prázdny."
     },
+    "audio_notification_unsupported": {
+      "message": "Toto zariadenie nevie prehrávať zvukové oznámenia."
+    },
+    "audio_notification_media_type": {
+      "message": "Soundbar prehráva zvuk ako oznámenia (music, url alebo typ audio/*), nie {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} nie je http(s) odkaz na zvukový súbor."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Zvuk sa pre soundbar nepodarilo previesť: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant nemá miestnu adresu URL, z ktorej by si soundbar mohol zvuk stiahnuť. Nastavte adresu URL v miestnej sieti v Nastavenia > Systém > Sieť."
+    },
     "settings_unsupported": {
       "message": "Toto zariadenie nemá ovládateľnú ponuku nastavení televízora."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Wake-on-LAN sa nepodarilo odoslať do televízora: žiadna sieťová cesta k {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Tepelné čerpadlo v aktuálnom režime neprijíma nastavenú teplotu. Na jej nastavenie prepnite zónu do režimu Kúrenie."
     }
   },
   "selector": {

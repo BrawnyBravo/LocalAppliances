@@ -5,20 +5,24 @@
         "title": "Añadir electrodoméstico Samsung",
         "description": "Introduce la dirección IP de tu electrodoméstico Samsung. LocalThings lo configura automáticamente con un certificado autofirmado; la mayoría de los electrodomésticos no necesitan nada más.",
         "data": {
-          "host": "Dirección IP"
+          "host": "Dirección IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50)."
+          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50).",
+          "use_max_fragment_length": "Para electrodomésticos que se desconectan del Wi-Fi durante la configuración. La configuración ya lo intenta sola si el handshake agota el tiempo; márcalo para usarlo desde el principio."
         }
       },
       "user_reuse": {
         "title": "Añadir electrodoméstico Samsung",
         "description": "Introduce la dirección IP de tu electrodoméstico Samsung. Se reutilizarán las credenciales CA de un electrodoméstico LocalThings existente.",
         "data": {
-          "host": "Dirección IP"
+          "host": "Dirección IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50)."
+          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50).",
+          "use_max_fragment_length": "Para electrodomésticos que se desconectan del Wi-Fi durante la configuración. La configuración ya lo intenta sola si el handshake agota el tiempo; márcalo para usarlo desde el principio."
         }
       },
       "credential": {
@@ -96,10 +100,12 @@
         "title": "Cambiar la dirección del electrodoméstico",
         "description": "Introduce la dirección IP actual del electrodoméstico. Todo lo demás se mantiene igual: sus entidades, su historial y sus automatizaciones se conservan.",
         "data": {
-          "host": "Dirección IP"
+          "host": "Dirección IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50)."
+          "host": "Dirección IP local de tu electrodoméstico Samsung (p. ej. 192.168.1.50).",
+          "use_max_fragment_length": "Marcado: usarlo siempre. Sin marcar: primero un handshake normal y max_fragment_length solo si agota el tiempo."
         }
       },
       "confirm_unknown_type": {
@@ -123,6 +129,14 @@
       "reconfigure_certificate": {
         "title": "¿Aceptar un nuevo certificado del aparato?",
         "description": "El aparato en {host} presentó un certificado de seguridad distinto al de la configuración de esta entrada. Todavía no se le ha enviado nada.\n\nCertificado registrado:\n{old_fingerprint}\n\nCertificado presentado ahora:\n{new_fingerprint}\n\nContinúa solo si sabes que es tu aparato (por ejemplo tras una reparación, un restablecimiento o un cambio de placa). Envía para aceptar el nuevo certificado y enviarle el token de acceso de esta entrada; cierra este diálogo para dejar la entrada sin cambios."
+      },
+      "non_appliance_stack": {
+        "title": "No se encontró ningún electrodoméstico en esta dirección",
+        "description": "{host} respondió, pero solo con un servicio OCF auxiliar, no con el del propio electrodoméstico. Los electrodomésticos Samsung ejecutan este servicio auxiliar junto al suyo, y algunos solo dejan que responda él mientras están en reposo o en espera. LocalThings buscó el servicio del electrodoméstico y no lo encontró. Normalmente se debe a una de estas causas:\n\n- **El electrodoméstico está en reposo o en espera.** Despiértalo: enciende el televisor o la barra de sonido, o toca la pantalla o el panel de control. Luego vuelve a intentarlo en menos de un minuto.\n- **Home Assistant no ve el tráfico de descubrimiento del electrodoméstico.** Tiene que estar en la misma subred y VLAN. Un contenedor de Home Assistant en una red bridge de Docker no sirve: usa la red del host o una red macvlan.\n\nUna clave precompartida no servirá aquí. El servicio auxiliar rechaza cualquier credencial, así que la configuración tiene que llegar primero al servicio del propio electrodoméstico.",
+        "menu_options": {
+          "retry_probe": "Volver a intentarlo",
+          "user": "Introducir otra dirección"
+        }
       }
     },
     "error": {
@@ -131,7 +145,7 @@
       "no_dtls_server": "Los puertos del rango de la API local son accesibles en esa dirección, pero nada respondió a un saludo DTLS. Comprueba que la dirección IP pertenezca al electrodoméstico y no a otro dispositivo de tu red.",
       "exec_memory_denied": "Home Assistant no tiene permitido crear memoria ejecutable, que la biblioteca DTLS necesita para sus callbacks, así que ningún saludo pudo siquiera empezar. Es un ajuste del equipo donde corre Home Assistant, no un problema del electrodoméstico. En una instalación con systemd, pon MemoryDenyWriteExecute=no (o elimina la línea) en la unidad de servicio de Home Assistant y reinícialo. El ajuste deny_execmem de SELinux y los kernels reforzados pueden causar lo mismo. El registro de Home Assistant tiene el error exacto.",
       "appliance_no_dtls": "Esa dirección es un electrodoméstico Samsung: se identificó como {model} por el canal de descubrimiento sin cifrar y anunció {port} como su puerto seguro, pero nunca completó un saludo DTLS en él. La dirección no es el problema. Comprueba si el Control remoto u otro ajuste similar está desactivado en el panel del electrodoméstico, y consulta el registro de Home Assistant para ver el fallo exacto.",
-      "non_appliance_stack": "Algo respondió en esa dirección IP, pero se identificó como un servicio OCF que no es un electrodoméstico. Algunos electrodomésticos Samsung ejecutan uno junto al suyo, y LocalThings solo encuentra el electrodoméstico que hay detrás cuando Home Assistant está en el mismo segmento de red. Pon Home Assistant y el electrodoméstico en la misma subred y VLAN y vuelve a intentarlo.",
+      "non_appliance_stack": "Algo respondió en esa dirección IP, pero solo un servicio OCF auxiliar, no el del propio electrodoméstico. Si está en reposo o en espera, despiértalo y vuelve a intentarlo. Si no, Home Assistant tiene que estar en la misma subred y VLAN que el electrodoméstico, y no en una red bridge de Docker.",
       "multiple_appliances": "Más de un electrodoméstico Samsung responde en esa dirección IP y LocalThings aún no puede elegir entre ellos. Infórmalo en el gestor de incidencias de LocalAppliances e incluye el registro de Home Assistant.",
       "handshake_timeout": "El electrodoméstico respondió en su puerto de API local, pero no completó el saludo DTLS ni siquiera tras un reintento. Inténtalo de nuevo. Si sigue fallando, reiniciar el electrodoméstico libera las conexiones que aún mantiene; el registro de Home Assistant muestra el fallo exacto.",
       "cert_rejected": "El electrodoméstico rechazó el certificado. Lo más probable es que el certificado y la clave de la CA no sean los de la CA AC14K_M en la que confía este electrodoméstico, o que no se correspondan entre sí. El registro de Home Assistant recoge la alerta exacta que envió el electrodoméstico.",
@@ -143,6 +157,7 @@
       "handshake_failed": "El electrodoméstico rechazó el saludo DTLS por un motivo no relacionado con el certificado, probablemente una incompatibilidad de protocolo o de cifrado. El registro de Home Assistant recoge la alerta exacta que envió.",
       "cloud_unreachable": "No se pudo contactar con la pasarela en la nube de Samsung para obtener el UUID necesario para emitir el certificado de este dispositivo. Comprueba el acceso a internet de Home Assistant e inténtalo de nuevo.",
       "unexpected_response": "La conexión con el dispositivo se estableció correctamente, pero no devolvió una descripción de dispositivo utilizable. Puede que no sea un electrodoméstico compatible con esta integración. El registro de Home Assistant recoge lo que envió.",
+      "tv_in_standby": "El televisor está en espera. Enciéndalo y vuelva a intentarlo.",
       "cannot_connect": "No se puede conectar con el dispositivo. Comprueba que la dirección IP es correcta y que el electrodoméstico está encendido y conectado a tu red.",
       "invalid_ca": "No se ha podido cargar el certificado CA o la clave privada. Comprueba que el contenido PEM sea correcto y que la clave coincida con el certificado.",
       "unknown": "Error inesperado. Consulta los registros de Home Assistant para más detalles.",
@@ -159,6 +174,7 @@
       "already_in_progress": "La configuración ya está en curso",
       "reconfigure_successful": "Dirección actualizada",
       "no_entry_for_mac": "Ningún electrodoméstico configurado guarda esa dirección MAC",
+      "second_interface": "Otra interfaz de red de un electrodoméstico configurado, que sigue respondiendo en su dirección actual",
       "reauth_successful": "El nuevo token funciona; el electrodoméstico se está reconectando.",
       "reauth_unsupported": "Este electrodoméstico no tiene aquí ninguna credencial que renovar. Si dejó de responder, elimínalo y vuelve a añadirlo."
     },
@@ -319,8 +335,14 @@
     "resource_href_required": {
       "message": "Se requiere un recurso (href)."
     },
+    "write_href_query": {
+      "message": "Una escritura no puede llevar una consulta: {href} tiene una. Escribe en la ruta sin ella."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "El remojo con burbujas no está disponible en el ciclo seleccionado."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive no está disponible para el ciclo seleccionado."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "El prelavado no está disponible en el ciclo seleccionado."
@@ -448,6 +470,9 @@
     "remote_power_unavailable": {
       "message": "El control de encendido no está disponible para este dispositivo"
     },
+    "tv_off": {
+      "message": "El televisor está apagado. Enciéndalo primero."
+    },
     "wake_on_lan_failed": {
       "message": "No se pudo enviar Wake-on-LAN al televisor: {error}"
     },
@@ -475,6 +500,21 @@
     "notify_message_empty": {
       "message": "El mensaje de la notificación está vacío."
     },
+    "audio_notification_unsupported": {
+      "message": "Este dispositivo no puede reproducir notificaciones de audio."
+    },
+    "audio_notification_media_type": {
+      "message": "La barra de sonido reproduce audio como notificación (music, url o un tipo audio/*), no {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} no es un enlace http(s) a un archivo de audio."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "No se pudo convertir el audio para la barra de sonido: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant no tiene una URL local desde la que la barra de sonido pueda descargar el audio. Configura la URL de la red local en Ajustes > Sistema > Red."
+    },
     "settings_unsupported": {
       "message": "Este dispositivo no tiene un menú de ajustes de TV que se pueda controlar."
     },
@@ -489,6 +529,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "No se pudo enviar Wake-on-LAN al televisor: no hay ruta de red a {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "La bomba de calor no acepta una temperatura objetivo en su modo actual. Cambia la zona a Calor para fijarla."
     }
   },
   "entity": {
@@ -711,6 +754,12 @@
       },
       "station_water_leak": {
         "name": "Fuga de agua en la base"
+      },
+      "uv_sterilization": {
+        "name": "Esterilización UV"
+      },
+      "energy_saving_active": {
+        "name": "Ahorro de energía activo"
       }
     },
     "button": {
@@ -764,6 +813,9 @@
       },
       "pair_bluetooth": {
         "name": "Emparejar Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Modo Ambient"
       },
       "screen_off": {
         "name": "Apagar pantalla"
@@ -830,6 +882,9 @@
       "lamp": {
         "name": "Lámpara"
       },
+      "ambient_light": {
+        "name": "Luz ambiental"
+      },
       "paired_hood_light": {
         "name": "Luz de la campana emparejada"
       },
@@ -861,6 +916,9 @@
       },
       "oven_setpoint": {
         "name": "Punto de ajuste"
+      },
+      "food_probe_target": {
+        "name": "Objetivo de la sonda"
       },
       "paired_hood_shutoff_timer": {
         "name": "Temporizador de apagado de la campana emparejada"
@@ -894,6 +952,9 @@
       },
       "channel_level_center": {
         "name": "Nivel central"
+      },
+      "channel_level_front": {
+        "name": "Nivel frontal"
       },
       "channel_level_front_top": {
         "name": "Nivel frontal superior"
@@ -1154,7 +1215,10 @@
           "ad": "Camisas/blusas",
           "ae": "Ropa interior",
           "af": "Suéteres",
-          "b0": "Accesorios"
+          "b0": "Accesorios",
+          "92": "Aireación",
+          "b4": "Cuidado para exterior",
+          "95": "Secado por tiempo"
         }
       },
       "dryer_cycle_table_03": {
@@ -1684,7 +1748,7 @@
           "20": "Higiene",
           "21": "Color",
           "22": "Lana",
-          "23": "Exterior",
+          "23": "Impermeable",
           "24": "Ropa de cama",
           "25": "Sintéticos",
           "26": "Delicados",
@@ -1922,6 +1986,14 @@
           "high": "Alta"
         }
       },
+      "ambient_light_color": {
+        "name": "Color de la luz ambiental",
+        "state": {
+          "natural": "Natural",
+          "cool": "Frío",
+          "warm": "Cálido"
+        }
+      },
       "audio_prompt_language": {
         "name": "Idioma de los avisos de voz",
         "state": {
@@ -2033,6 +2105,12 @@
           "intensive": "Intensiva",
           "light": "Ligera"
         }
+      },
+      "vertical_angle": {
+        "name": "Ángulo vertical de las lamas"
+      },
+      "horizontal_angle": {
+        "name": "Ángulo horizontal de las lamas"
       }
     },
     "sensor": {
@@ -2384,7 +2462,7 @@
         "name": "Estado del temporizador de apagado de la campana emparejada"
       },
       "power_energy_kwh": {
-        "name": "Energía"
+        "name": "Energía consumida"
       },
       "power_watts": {
         "name": "Potencia"
@@ -2701,6 +2779,9 @@
       "installation_type": {
         "name": "Tipo de instalación"
       },
+      "bluetooth_connection_type": {
+        "name": "Tipo de conexión Bluetooth"
+      },
       "audio_codec": {
         "name": "Códec de audio"
       },
@@ -2740,6 +2821,30 @@
       },
       "robot_movement": {
         "name": "Movimiento"
+      },
+      "robot_last_clean_start": {
+        "name": "Inicio de la última limpieza"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duración de la última limpieza"
+      },
+      "robot_last_clean_cells": {
+        "name": "Celdas limpiadas en la última limpieza"
+      },
+      "robot_last_clean_type": {
+        "name": "Tipo de la última limpieza"
+      },
+      "robot_last_clean_suction": {
+        "name": "Potencia de succión de la última limpieza"
+      },
+      "robot_last_clean_error": {
+        "name": "Error de la última limpieza"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Idioma de la respuesta de voz"
+      },
+      "robot_speaker_level": {
+        "name": "Nivel del altavoz"
       },
       "oven_setpoint": {
         "name": "Punto de ajuste"
@@ -2812,6 +2917,31 @@
       },
       "battery_health": {
         "name": "Estado de la batería"
+      },
+      "deodorization_filter_usage": {
+        "name": "Uso del filtro desodorizante"
+      },
+      "deodorization_filter_status": {
+        "name": "Estado del filtro desodorizante",
+        "state": {
+          "normal": "Normal",
+          "wash": "Lavar",
+          "replace": "Reemplazar"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Uso del filtro colector de polvo"
+      },
+      "dust_collector_filter_status": {
+        "name": "Estado del filtro colector de polvo",
+        "state": {
+          "normal": "Normal",
+          "wash": "Lavar",
+          "replace": "Reemplazar"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Tipo de esterilización UV"
       }
     },
     "switch": {
@@ -2959,6 +3089,9 @@
       "lamp": {
         "name": "Lámpara"
       },
+      "ambient_light_follows_power": {
+        "name": "Luz ambiental según el encendido"
+      },
       "led_night_light": {
         "name": "Luz nocturna del LED de la puerta"
       },
@@ -2979,6 +3112,9 @@
       },
       "pre_wash": {
         "name": "Prelavado"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Congelación rápida"
@@ -3070,8 +3206,17 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Lavado a alta temperatura"
+      },
+      "zone_booster": {
+        "name": "Zona Booster"
+      },
       "damp_alert": {
         "name": "Alerta de humedad"
+      },
+      "stay_connect": {
+        "name": "Mantener conectado"
       },
       "extra_rinse": {
         "name": "Aclarado extra"
@@ -3120,6 +3265,9 @@
       },
       "robot_lighting": {
         "name": "Iluminación"
+      },
+      "ai_energy_mode": {
+        "name": "Modo de energía IA"
       }
     },
     "time": {

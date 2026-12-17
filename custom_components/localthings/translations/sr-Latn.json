@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "Curenje vode iz stanice"
+      },
+      "uv_sterilization": {
+        "name": "UV sterilizacija"
+      },
+      "energy_saving_active": {
+        "name": "Ušteda energije aktivna"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "Upari Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Ambient režim"
       },
       "screen_off": {
         "name": "Isključi ekran"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "Lampa"
       },
+      "ambient_light": {
+        "name": "Ambijentalno svetlo"
+      },
       "paired_hood_light": {
         "name": "Svetlo uparenog aspiratora"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "Zadana vrednost"
+      },
+      "food_probe_target": {
+        "name": "Ciljna temperatura sonde za hranu"
       },
       "paired_hood_shutoff_timer": {
         "name": "Tajmer za isključivanje uparenog aspiratora"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "Nivo centralnog kanala"
+      },
+      "channel_level_front": {
+        "name": "Nivo prednjeg kanala"
       },
       "channel_level_front_top": {
         "name": "Nivo prednjeg gornjeg kanala"
@@ -662,7 +680,10 @@
           "ad": "Košulja/bluza",
           "ae": "Donji veš",
           "af": "Džemper",
-          "b0": "Dodaci"
+          "b0": "Dodaci",
+          "92": "Osvežavanje vazduhom",
+          "b4": "Odeća za spoljne aktivnosti",
+          "95": "Vremensko sušenje"
         }
       },
       "dryer_cycle_table_03": {
@@ -1441,6 +1462,14 @@
           "high": "Jako"
         }
       },
+      "ambient_light_color": {
+        "name": "Boja ambijentalnog svetla",
+        "state": {
+          "natural": "Prirodna",
+          "cool": "Hladna",
+          "warm": "Topla"
+        }
+      },
       "audio_prompt_language": {
         "name": "Jezik glasovnih obaveštenja",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "Intenzivno",
           "light": "Lagano"
         }
+      },
+      "vertical_angle": {
+        "name": "Vertikalni ugao lamela"
+      },
+      "horizontal_angle": {
+        "name": "Horizontalni ugao lamela"
       }
     },
     "sensor": {
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "Tip instalacije"
       },
+      "bluetooth_connection_type": {
+        "name": "Tip Bluetooth veze"
+      },
       "audio_codec": {
         "name": "Audio kodek"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "Kretanje"
+      },
+      "robot_last_clean_start": {
+        "name": "Početak poslednjeg čišćenja"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Trajanje poslednjeg čišćenja"
+      },
+      "robot_last_clean_cells": {
+        "name": "Očišćene ćelije poslednjeg čišćenja"
+      },
+      "robot_last_clean_type": {
+        "name": "Vrsta poslednjeg čišćenja"
+      },
+      "robot_last_clean_suction": {
+        "name": "Snaga usisavanja poslednjeg čišćenja"
+      },
+      "robot_last_clean_error": {
+        "name": "Greška poslednjeg čišćenja"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Jezik glasovnih poruka"
+      },
+      "robot_speaker_level": {
+        "name": "Jačina zvučnika"
       },
       "oven_setpoint": {
         "name": "Zadana vrednost"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "Stanje baterije"
+      },
+      "deodorization_filter_usage": {
+        "name": "Iskorišćenost filtera za dezodoraciju"
+      },
+      "deodorization_filter_status": {
+        "name": "Stanje filtera za dezodoraciju",
+        "state": {
+          "normal": "Normalno",
+          "wash": "Operite",
+          "replace": "Zamenite"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Iskorišćenost filtera za prašinu"
+      },
+      "dust_collector_filter_status": {
+        "name": "Stanje filtera za prašinu",
+        "state": {
+          "normal": "Normalno",
+          "wash": "Operite",
+          "replace": "Zamenite"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Tip UV sterilizacije"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "Lampa"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambijentalno svetlo prati napajanje"
+      },
       "led_night_light": {
         "name": "Noćno LED svetlo na vratima"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "Pretpranje"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Brzo zamrzavanje"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "Brzi booster (Speed Booster)"
       },
+      "hi_temp_wash": {
+        "name": "Pranje na visokoj temperaturi"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
+      },
       "damp_alert": {
         "name": "Upozorenje na vlagu"
+      },
+      "stay_connect": {
+        "name": "Ostani povezan"
       },
       "extra_rinse": {
         "name": "Dodatno ispiranje"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "Osvetljenje"
+      },
+      "ai_energy_mode": {
+        "name": "AI režim energije"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "Dodajte Samsung uređaj",
         "description": "Unesite IP adresu vašeg Samsung uređaja. LocalThings ga automatski podešava pomoću samopotpisanog sertifikata — većini uređaja ništa drugo nije potrebno.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Koristi max_fragment_length"
         },
         "data_description": {
-          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50)."
+          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50).",
+          "use_max_fragment_length": "Za uređaje koji se tokom podešavanja isključe sa Wi-Fi mreže. Podešavanje to već samo pokušava kada handshake istekne; označite da biste ga koristili od početka."
         }
       },
       "user_reuse": {
         "title": "Dodajte Samsung uređaj",
         "description": "Unesite IP adresu vašeg Samsung uređaja. Akreditivi sertifikacionog tela (CA) sa postojećeg LocalThings uređaja će biti ponovo iskorišćeni.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Koristi max_fragment_length"
         },
         "data_description": {
-          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50)."
+          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50).",
+          "use_max_fragment_length": "Za uređaje koji se tokom podešavanja isključe sa Wi-Fi mreže. Podešavanje to već samo pokušava kada handshake istekne; označite da biste ga koristili od početka."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "Promenite adresu uređaja",
         "description": "Unesite trenutnu IP adresu uređaja. Sve ostalo u vezi sa ovim uređajem ostaje nepromenjeno — njegovi entiteti, istorija i automatizacije se zadržavaju.",
         "data": {
-          "host": "IP adresa"
+          "host": "IP adresa",
+          "use_max_fragment_length": "Koristi max_fragment_length"
         },
         "data_description": {
-          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50)."
+          "host": "Lokalna IP adresa vašeg Samsung uređaja (npr. 192.168.1.50).",
+          "use_max_fragment_length": "Označeno: uvek koristi. Neoznačeno: prvo običan handshake, a max_fragment_length samo ako istekne."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "Prihvatiti novi sertifikat uređaja?",
         "description": "Uređaj na adresi {host} je pokazao drugačiji bezbednosni sertifikat od onog sa kojim je ovaj unos podešen. Još mu ništa nije poslato.\n\nSačuvani sertifikat:\n{old_fingerprint}\n\nSertifikat pokazan sada:\n{new_fingerprint}\n\nNastavite samo ako znate da je ovo vaš uređaj (na primer posle popravke, resetovanja ili zamene ploče). Pošaljite da biste prihvatili novi sertifikat i poslali mu pristupni token ovog unosa; zatvorite ovaj prozor da biste unos ostavili nepromenjen."
+      },
+      "non_appliance_stack": {
+        "title": "Na ovoj adresi nije pronađen aparat",
+        "description": "{host} je odgovorio, ali samo pomoćnom OCF uslugom, a ne uslugom samog aparata. Samsung aparati pokreću ovu pomoćnu uslugu uporedo sa sopstvenom, a neki u stanju spavanja ili pripravnosti ostavljaju da odgovara samo ona. LocalThings je tražio sopstvenu uslugu aparata i nije je pronašao. To obično znači jedno od sledećeg:\n\n- **Aparat spava ili je u stanju pripravnosti.** Probudite ga: uključite televizor ili saundbar, ili dodirnite ekran ili kontrolnu tablu aparata. Zatim pokušajte ponovo u roku od minuta.\n- **Home Assistant ne vidi saobraćaj otkrivanja aparata.** Mora biti na istom subnet-u i VLAN-u. Home Assistant kontejner na Docker bridge mreži se ne računa: koristite mrežu hosta ili macvlan mrežu.\n\nUnapred deljeni ključ ovde neće pomoći. Pomoćna usluga odbija sve akreditive, pa podešavanje mora prvo da dođe do sopstvene usluge aparata.",
+        "menu_options": {
+          "retry_probe": "Pokušaj ponovo",
+          "user": "Unesi drugu adresu"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "Portovi u lokalnom API opsegu su dostupni na toj adresi, ali ništa tamo nije odgovorilo na DTLS rukovanje (handshake). Proverite da li IP adresa pripada uređaju, a ne nekom drugom uređaju na vašoj mreži.",
       "exec_memory_denied": "Home Assistant nema dozvolu da pravi izvršnu memoriju koja je DTLS biblioteci potrebna za povratne pozive, pa rukovanje nije moglo ni da počne. Ovo je podešavanje na hostu Home Assistant-a, a ne problem sa uređajem. Na instalaciji sa systemd-om postavite MemoryDenyWriteExecute=no (ili uklonite taj red) u servisnoj jedinici Home Assistant-a i ponovo ga pokrenite. Isto može da izazove SELinux podešavanje deny_execmem ili ojačana jezgra. Tačna greška je u Home Assistant logu.",
       "appliance_no_dtls": "Ta adresa jeste Samsung uređaj — identifikovao se kao {model} preko nešifrovanog kanala za otkrivanje i oglasio svoj bezbedni port kao {port} — ali nikada nije završio DTLS rukovanje na njemu. Adresa nije problem. Proverite da li je na panelu uređaja isključeno daljinsko upravljanje (Remote Control) ili slična postavka, i pogledajte dnevnik (log) Home Assistant-a za tačan uzrok neuspeha.",
-      "non_appliance_stack": "Nešto na toj IP adresi je odgovorilo, ali se identifikovalo kao OCF usluga koja nije kućni aparat. Neki Samsung uređaji pokreću takvu uslugu uporedo sa sopstvenom, a LocalThings može pronaći aparat iza nje samo kada je Home Assistant na istom mrežnom segmentu. Stavite Home Assistant i uređaj na isti subnet i VLAN, pa pokušajte ponovo.",
+      "non_appliance_stack": "Nešto na toj IP adresi je odgovorilo, ali samo pomoćna OCF usluga, a ne usluga samog aparata. Ako aparat spava ili je u stanju pripravnosti, probudite ga i pokušajte ponovo. U suprotnom, Home Assistant mora biti na istom subnet-u i VLAN-u kao aparat, a ne na Docker bridge mreži.",
       "multiple_appliances": "Više od jednog Samsung uređaja odgovara na toj IP adresi, a LocalThings još uvek ne može da izabere između njih. Molimo vas da to prijavite na LocalAppliances sistemu za praćenje grešaka i priložite dnevnik (log) Home Assistant-a.",
       "handshake_timeout": "Uređaj je odgovorio na svom lokalnom API portu, ali nikada nije završio DTLS rukovanje, čak ni nakon ponovnog pokušaja. Pokušajte ponovo. Ako i dalje ne uspeva, ponovno pokretanje (restart) uređaja će očistiti veze koje još uvek drži; dnevnik (log) Home Assistant-a sadrži tačan uzrok neuspeha.",
       "cert_rejected": "Uređaj je odbio sertifikat. CA sertifikat i ključ najverovatnije nisu AC14K_M CA kojem ovaj uređaj veruje, ili nisu upareni. Dnevnik (log) Home Assistant-a beleži tačno upozorenje koje je uređaj poslao.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "Uređaj je odbio DTLS rukovanje iz razloga koji nije povezan sa sertifikatom, najverovatnije zbog nepodudaranja protokola ili šifarskog skupa (cipher suite). Dnevnik (log) Home Assistant-a beleži tačno upozorenje koje je poslao.",
       "cloud_unreachable": "Nije moguće pristupiti Samsungovom cloud mrežnom prolazu (gateway) radi preuzimanja UUID-a potrebnog za izradu sertifikata ovog uređaja. Proverite pristup internetu za Home Assistant i pokušajte ponovo.",
       "unexpected_response": "Povezivanje sa uređajem je uspešno, ali on nije vratio upotrebljiv opis uređaja. Možda to nije uređaj koji ova integracija podržava. Dnevnik (log) Home Assistant-a beleži šta je uređaj poslao.",
+      "tv_in_standby": "Televizor je u stanju pripravnosti. Uključite ga, pa pokušajte ponovo.",
       "cannot_connect": "Nije moguće povezivanje sa uređajem. Proverite da li je IP adresa tačna i da li je uređaj uključen i povezan na vašu mrežu.",
       "invalid_ca": "CA sertifikat ili privatni ključ se ne mogu učitati. Proverite da li je PEM sadržaj ispravan i da li ključ odgovara sertifikatu.",
       "unknown": "Neočekivana greška. Pogledajte dnevnike (logs) Home Assistant-a za više detalja.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "Proces konfiguracije je već u toku",
       "reconfigure_successful": "Adresa je ažurirana",
       "no_entry_for_mac": "Nijedan konfigurisani uređaj ne čuva tu MAC adresu",
+      "second_interface": "Drugi mrežni interfejs konfigurisanog uređaja, koji i dalje odgovara na trenutnoj adresi",
       "reauth_successful": "Novi token uređaja radi; uređaj se ponovo povezuje.",
       "reauth_unsupported": "Ovaj uređaj nema kredencijal koji se ovde može obnoviti. Ako je prestao da odgovara, uklonite ga i ponovo ga dodajte."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "Href resursa je obavezan."
     },
+    "write_href_query": {
+      "message": "Upis ne može da sadrži upit: {href} ga sadrži. Upišite na putanju bez njega."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Natapanje mehurićima (Bubble Soak) nije dostupno na izabranom ciklusu."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive nije dostupan za izabrani ciklus."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pretpranje nije dostupno na izabranom ciklusu."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "Upravljanje napajanjem nije dostupno za ovaj uređaj"
     },
+    "tv_off": {
+      "message": "Televizor je isključen. Prvo ga uključite."
+    },
     "wake_on_lan_failed": {
       "message": "Slanje Wake-on-LAN televizoru nije uspelo: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "Poruka obaveštenja je prazna."
     },
+    "audio_notification_unsupported": {
+      "message": "Ovaj uređaj ne može da pušta zvučna obaveštenja."
+    },
+    "audio_notification_media_type": {
+      "message": "Saundbar pušta zvuk kao obaveštenje (music, url ili tip audio/*), a ne {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} nije http(s) veza ka zvučnoj datoteci."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Zvuk za saundbar nije mogao da se pretvori: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant nema lokalni URL sa kojeg saundbar može da preuzme zvuk. Podesite URL lokalne mreže u Podešavanja > Sistem > Mreža."
+    },
     "settings_unsupported": {
       "message": "Ovaj uređaj nema meni podešavanja televizora kojim bi se upravljalo."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Slanje Wake-on-LAN televizoru nije uspelo: nema mrežne rute do {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "Toplotna pumpa u trenutnom režimu ne prihvata zadatu temperaturu. Prebacite zonu na Grejanje da biste je podesili."
     }
   },
   "selector": {

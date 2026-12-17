@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "Vazamento de água na base"
+      },
+      "uv_sterilization": {
+        "name": "Esterilização UV"
+      },
+      "energy_saving_active": {
+        "name": "Economia de energia ativa"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "Parear Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Modo Ambient"
       },
       "screen_off": {
         "name": "Desligar a tela"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "Lâmpada"
       },
+      "ambient_light": {
+        "name": "Luz ambiente"
+      },
       "paired_hood_light": {
         "name": "Luz da coifa pareada"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "Temperatura de ajuste"
+      },
+      "food_probe_target": {
+        "name": "Temperatura desejada da sonda de alimentos"
       },
       "paired_hood_shutoff_timer": {
         "name": "Temporizador de desligamento da coifa pareada"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "Nível central"
+      },
+      "channel_level_front": {
+        "name": "Nível frontal"
       },
       "channel_level_front_top": {
         "name": "Nível frontal superior"
@@ -662,7 +680,10 @@
           "ad": "Camisa/blusa",
           "ae": "Roupa íntima",
           "af": "Suéter",
-          "b0": "Acessórios"
+          "b0": "Acessórios",
+          "92": "Air Wash",
+          "b4": "Roupas de atividades ao ar livre",
+          "95": "Secagem por tempo"
         }
       },
       "dryer_cycle_table_03": {
@@ -1430,6 +1451,14 @@
           "high": "Alto"
         }
       },
+      "ambient_light_color": {
+        "name": "Cor da luz ambiente",
+        "state": {
+          "natural": "Natural",
+          "cool": "Fria",
+          "warm": "Quente"
+        }
+      },
       "audio_prompt_language": {
         "name": "Idioma dos avisos de áudio",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "Intensiva",
           "light": "Leve"
         }
+      },
+      "vertical_angle": {
+        "name": "Ângulo vertical das aletas"
+      },
+      "horizontal_angle": {
+        "name": "Ângulo horizontal das aletas"
       }
     },
     "sensor": {
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "Tipo de instalação"
       },
+      "bluetooth_connection_type": {
+        "name": "Tipo de conexão Bluetooth"
+      },
       "audio_codec": {
         "name": "Codec de áudio"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "Movimento"
+      },
+      "robot_last_clean_start": {
+        "name": "Início da última limpeza"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duração da última limpeza"
+      },
+      "robot_last_clean_cells": {
+        "name": "Células limpas na última limpeza"
+      },
+      "robot_last_clean_type": {
+        "name": "Tipo da última limpeza"
+      },
+      "robot_last_clean_suction": {
+        "name": "Potência de sucção da última limpeza"
+      },
+      "robot_last_clean_error": {
+        "name": "Erro da última limpeza"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Idioma do retorno de voz"
+      },
+      "robot_speaker_level": {
+        "name": "Nível do alto-falante"
       },
       "oven_setpoint": {
         "name": "Temperatura de ajuste"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "Saúde da bateria"
+      },
+      "deodorization_filter_usage": {
+        "name": "Uso do filtro desodorizante"
+      },
+      "deodorization_filter_status": {
+        "name": "Estado do filtro desodorizante",
+        "state": {
+          "normal": "Normal",
+          "wash": "Lavar",
+          "replace": "Substituir"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Uso do filtro coletor de poeira"
+      },
+      "dust_collector_filter_status": {
+        "name": "Estado do filtro coletor de poeira",
+        "state": {
+          "normal": "Normal",
+          "wash": "Lavar",
+          "replace": "Substituir"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Tipo de esterilização UV"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "Lâmpada"
       },
+      "ambient_light_follows_power": {
+        "name": "Luz ambiente acompanha a alimentação"
+      },
       "led_night_light": {
         "name": "Luz noturna do LED da porta"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "Pré-lavagem"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Congelamento rápido"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "Aceleração"
       },
+      "hi_temp_wash": {
+        "name": "Lavagem de alta temperatura"
+      },
+      "zone_booster": {
+        "name": "Zona de lavagem intensiva"
+      },
       "damp_alert": {
         "name": "Alerta de umidade"
+      },
+      "stay_connect": {
+        "name": "Manter conectado"
       },
       "extra_rinse": {
         "name": "Enxágue extra"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "Iluminação"
+      },
+      "ai_energy_mode": {
+        "name": "Modo de Energia IA"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "Adicionar aparelho Samsung",
         "description": "Insira o endereço IP do seu aparelho Samsung. O LocalThings faz a configuração automaticamente com um certificado autoassinado — a maioria dos aparelhos não precisa de mais nada.",
         "data": {
-          "host": "Endereço IP"
+          "host": "Endereço IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50)."
+          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50).",
+          "use_max_fragment_length": "Para eletrodomésticos que saem do Wi-Fi durante a configuração. A configuração já tenta isso sozinha quando o handshake expira; marque para usar desde o início."
         }
       },
       "user_reuse": {
         "title": "Adicionar aparelho Samsung",
         "description": "Insira o endereço IP do seu aparelho Samsung. As credenciais da autoridade certificadora de um aparelho já configurado no LocalThings serão reutilizadas.",
         "data": {
-          "host": "Endereço IP"
+          "host": "Endereço IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50)."
+          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50).",
+          "use_max_fragment_length": "Para eletrodomésticos que saem do Wi-Fi durante a configuração. A configuração já tenta isso sozinha quando o handshake expira; marque para usar desde o início."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "Alterar endereço do aparelho",
         "description": "Insira o endereço IP atual do aparelho. Todo o restante permanece como está — as entidades, o histórico e as automações são preservados.",
         "data": {
-          "host": "Endereço IP"
+          "host": "Endereço IP",
+          "use_max_fragment_length": "Usar max_fragment_length"
         },
         "data_description": {
-          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50)."
+          "host": "Endereço IP local do seu aparelho Samsung (por exemplo, 192.168.1.50).",
+          "use_max_fragment_length": "Marcado: usar sempre. Desmarcado: primeiro um handshake normal e max_fragment_length só se ele expirar."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "Aceitar um novo certificado do aparelho?",
         "description": "O aparelho em {host} apresentou um certificado de segurança diferente daquele com que esta entrada foi configurada. Nada foi enviado a ele ainda.\n\nCertificado registrado:\n{old_fingerprint}\n\nCertificado apresentado agora:\n{new_fingerprint}\n\nSó continue se tiver certeza de que este é o seu aparelho (por exemplo, após um reparo, uma redefinição ou a troca da placa). Clique em Enviar para aceitar o novo certificado e enviar a ele o token de acesso desta entrada; feche esta janela para deixar a entrada como está."
+      },
+      "non_appliance_stack": {
+        "title": "Nenhum aparelho encontrado neste endereço",
+        "description": "{host} respondeu, mas apenas com um serviço OCF auxiliar, não com o do próprio aparelho. Os aparelhos Samsung executam esse serviço auxiliar junto ao seu, e alguns deixam só ele responder enquanto estão em repouso ou em espera. O LocalThings procurou o serviço do próprio aparelho e não o encontrou. Normalmente isso significa uma destas situações:\n\n- **O aparelho está em repouso ou em espera.** Desperte-o: ligue a TV ou a soundbar, ou toque na tela ou no painel de controle do aparelho. Depois tente novamente em até um minuto.\n- **O Home Assistant não vê o tráfego de descoberta do aparelho.** Ele precisa estar na mesma sub-rede e VLAN. Um contêiner do Home Assistant em uma rede bridge do Docker não serve: use a rede do host ou uma rede macvlan.\n\nUma chave pré-compartilhada não vai ajudar aqui. O serviço auxiliar recusa qualquer credencial, então a configuração precisa alcançar primeiro o serviço do próprio aparelho.",
+        "menu_options": {
+          "retry_probe": "Tentar novamente",
+          "user": "Digitar outro endereço"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "Há portas da faixa da API local acessíveis nesse endereço, mas nenhuma respondeu à negociação DTLS. Verifique se o endereço IP pertence ao aparelho e não a outro dispositivo da sua rede.",
       "exec_memory_denied": "O Home Assistant não tem permissão para criar memória executável, que a biblioteca DTLS precisa para seus callbacks, então nenhum handshake pôde sequer começar. É uma configuração do host do Home Assistant, não um problema do aparelho. Em uma instalação com systemd, defina MemoryDenyWriteExecute=no (ou remova a linha) na unidade de serviço do Home Assistant e reinicie-o. A configuração deny_execmem do SELinux e kernels reforçados podem causar o mesmo. O log do Home Assistant tem o erro exato.",
       "appliance_no_dtls": "Esse endereço pertence a um aparelho Samsung — ele se identificou como {model} pelo canal de descoberta não criptografado e anunciou a porta segura {port} — mas nunca concluiu a negociação DTLS nela. O problema não é o endereço. Verifique se o controle remoto ou uma configuração semelhante está desativada no painel do aparelho e consulte o log do Home Assistant para saber a falha exata.",
-      "non_appliance_stack": "Algo nesse endereço IP respondeu, mas se identificou como um serviço OCF que não é um eletrodoméstico. Alguns aparelhos Samsung executam um serviço assim junto ao seu próprio, e o LocalThings só consegue encontrar o aparelho por trás dele quando o Home Assistant está no mesmo segmento de rede. Coloque o Home Assistant e o aparelho na mesma sub-rede e VLAN e tente novamente.",
+      "non_appliance_stack": "Algo nesse endereço IP respondeu, mas apenas um serviço OCF auxiliar, não o do próprio aparelho. Se o aparelho estiver em repouso ou em espera, desperte-o e tente novamente. Caso contrário, o Home Assistant precisa estar na mesma sub-rede e VLAN que o aparelho, e não em uma rede bridge do Docker.",
       "multiple_appliances": "Mais de um aparelho Samsung responde nesse endereço IP, e o LocalThings ainda não consegue escolher entre eles. Relate o problema no rastreador de issues do LocalAppliances e inclua o log do Home Assistant.",
       "handshake_timeout": "O aparelho respondeu na porta da API local, mas não concluiu a negociação DTLS, mesmo após uma nova tentativa. Tente novamente. Se a falha persistir, reiniciar o aparelho libera as conexões que ele ainda mantém; o log do Home Assistant contém a falha exata.",
       "cert_rejected": "O aparelho rejeitou o certificado. Provavelmente o certificado e a chave da autoridade certificadora não pertencem à AC14K_M na qual este aparelho confia, ou não correspondem entre si. O log do Home Assistant registra o alerta exato enviado pelo aparelho.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "O aparelho recusou a negociação DTLS por um motivo não relacionado ao certificado, provavelmente uma incompatibilidade de protocolo ou cifra. O log do Home Assistant registra o alerta exato enviado por ele.",
       "cloud_unreachable": "Não foi possível acessar o gateway de nuvem da Samsung para obter o UUID necessário à emissão do certificado deste dispositivo. Verifique o acesso do Home Assistant à internet e tente novamente.",
       "unexpected_response": "A conexão com o dispositivo foi estabelecida, mas ele não retornou uma descrição de dispositivo utilizável. Talvez não seja um aparelho compatível com esta integração. O log do Home Assistant registra o que ele enviou.",
+      "tv_in_standby": "A TV está em modo de espera. Ligue-a e tente novamente.",
       "cannot_connect": "Não foi possível conectar ao dispositivo. Verifique se o endereço IP está correto e se o aparelho está ligado e conectado à sua rede.",
       "invalid_ca": "Não foi possível carregar o certificado ou a chave privada da autoridade certificadora. Verifique se o conteúdo PEM está correto e se a chave corresponde ao certificado.",
       "unknown": "Erro inesperado. Consulte os logs do Home Assistant para obter detalhes.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "O fluxo de configuração já está em andamento",
       "reconfigure_successful": "Endereço atualizado",
       "no_entry_for_mac": "Nenhum aparelho configurado armazena esse endereço MAC",
+      "second_interface": "Outra interface de rede de um aparelho configurado, que ainda responde no endereço atual",
       "reauth_successful": "O novo token de dispositivo funciona; o aparelho está reconectando.",
       "reauth_unsupported": "Este aparelho não tem uma credencial para renovar aqui. Se ele parou de responder, remova-o e adicione-o novamente."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "É necessário informar o href de um recurso."
     },
+    "write_href_query": {
+      "message": "Uma gravação não pode conter uma consulta: {href} tem uma. Grave no caminho sem ela."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "O molho com bolhas não está disponível no ciclo selecionado."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive não está disponível para o ciclo selecionado."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "A pré-lavagem não está disponível no ciclo selecionado."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "O controle de energia não está disponível para este dispositivo"
     },
+    "tv_off": {
+      "message": "A TV está desligada. Ligue-a primeiro."
+    },
     "wake_on_lan_failed": {
       "message": "Não foi possível enviar o Wake-on-LAN para a TV: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "A mensagem da notificação está vazia."
     },
+    "audio_notification_unsupported": {
+      "message": "Este dispositivo não pode reproduzir notificações de áudio."
+    },
+    "audio_notification_media_type": {
+      "message": "A soundbar reproduz áudio como notificação (music, url ou um tipo audio/*), não {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} não é um link http(s) para um arquivo de áudio."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Não foi possível converter o áudio para a soundbar: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "O Home Assistant não tem uma URL local da qual a soundbar possa baixar o áudio. Defina a URL da rede local em Configurações > Sistema > Rede."
+    },
     "settings_unsupported": {
       "message": "Este dispositivo não tem um menu de configurações de TV para controlar."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Não foi possível enviar o Wake-on-LAN para a TV: nenhuma rota de rede para {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "A bomba de calor não aceita uma temperatura definida no modo atual. Mude a zona para Aquecer para definir uma."
     }
   },
   "selector": {

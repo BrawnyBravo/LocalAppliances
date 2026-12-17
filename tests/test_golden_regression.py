@@ -66,6 +66,19 @@ def test_registry_reproduces_golden_state_keys_for_tv_ue50tu7172():
     )
 
 
+def test_registry_reproduces_golden_state_keys_for_tv_kq77sc95a():
+    from tests.conftest import _load_device
+
+    resources = _load_device("tv_kq77sc95a")
+    golden = json.loads((GOLDEN / "tv_kq77sc95a.json").read_text())
+    state_keys = _new_state_keys("tv_kq77sc95a", resources, device_types=("oic.wk.d", "oic.d.tv"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
 def test_registry_reproduces_golden_state_keys_for_washer():
     from tests.conftest import _load_device
 
@@ -351,6 +364,36 @@ def test_registry_reproduces_golden_state_keys_for_washer_dryer_awm_m64_25():
     state_keys = _new_state_keys(
         name, _load_device(name), device_types=("oic.wk.d", "oic.d.washer")
     )
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_washer_wf90f53adsa5():
+    """AWM-US-M64-25-WF90 / WF90F53ADSA5 washer, added with an OwnerPSK (issue #435)."""
+    from tests.conftest import _load_device
+
+    name = "washer_wf90f53adsa5"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(
+        name, _load_device(name), device_types=("oic.wk.d", "oic.d.washer")
+    )
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_dryer_dv90f53aesac():
+    """AWM-US-M64-25-DV90 / DV90F53AESAC dryer, added with an OwnerPSK (issue #435)."""
+    from tests.conftest import _load_device
+
+    name = "dryer_dv90f53aesac"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(name, _load_device(name), device_types=("oic.wk.d", "oic.d.dryer"))
     assert set(state_keys) == set(golden["state_keys"]), (
         f"state_keys mismatch:\n"
         f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
@@ -1956,6 +1999,20 @@ def test_registry_reproduces_golden_state_keys_for_range_tp1x_da_ks_range_0101x(
     )
 
 
+def test_registry_reproduces_golden_state_keys_for_range_ni9100dw():
+    """NI9100DW/AA induction range (TP1X_DA-KS-RANGE-0102X): the 0102X
+    sibling of the board above, with an induction cooktop, a second cavity
+    at /device/1, and the AmbientLighting_ tokens in /mode/vs/0's options."""
+    name = "range_ni9100dw"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, device_types=("oic.wk.d", "oic.d.range"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
 def test_registry_reproduces_golden_state_keys_for_vacuum_station_vs9700():
     """VS9700 stick-vacuum clean station (issue #478) -- resolves via
     /oic/d's x.com.st.d.stickcleaner, and now binds the station light and
@@ -2062,6 +2119,19 @@ def test_registry_reproduces_golden_state_keys_for_dishwasher_dw60bg750():
     resources = _load_device("dishwasher_dw60bg750")
     golden = json.loads((GOLDEN / "dishwasher_dw60bg750.json").read_text())
     state_keys = _new_state_keys("dishwasher_dw60bg750", resources)
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_dishwasher_dw80r9950():
+    from tests.conftest import _load_device
+
+    resources = _load_device("dishwasher_dw80r9950")
+    golden = json.loads((GOLDEN / "dishwasher_dw80r9950.json").read_text())
+    state_keys = _new_state_keys("dishwasher_dw80r9950", resources)
     assert set(state_keys) == set(golden["state_keys"]), (
         f"state_keys mismatch:\n"
         f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
@@ -2182,6 +2252,29 @@ def test_registry_reproduces_golden_state_keys_for_oven_nv75n_dual_cook():
         f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
         f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
     )
+
+
+def test_registry_reproduces_golden_state_keys_for_oven_nv7000bs_dual_cook():
+    """The NV7000BS/EUB Dual Cook wall oven: its lower cavity lists only
+    Lower* modes (no defaultMode, modeSpec or description), so the divider
+    sensor appears only because the mode list names the cavity."""
+    name = "oven_nv7000bs_dual_cook"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, ("oic.wk.d", "oic.d.oven"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_oven_nv7000bs_dual_cook_divided():
+    """The same NV7000BS/EUB with its divider inserted: both cavities then
+    name themselves, and the entity set matches the divider-out capture."""
+    name = "oven_nv7000bs_dual_cook_divided"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, ("oic.wk.d", "oic.d.oven"))
+    assert set(state_keys) == set(golden["state_keys"])
 
 
 def test_registry_reproduces_golden_state_keys_for_range_nx58k7850ss():
@@ -2427,7 +2520,7 @@ def test_registry_reproduces_golden_state_keys_for_aim_h04n_system_ac():
     )
 
 
-@pytest.mark.parametrize("name", ["monitor_ls32dm702", "monitor_ls43dm703"])
+@pytest.mark.parametrize("name", ["monitor_ls32dm702", "monitor_ls43dm703", "monitor_ls32am702"])
 def test_registry_reproduces_golden_state_keys_for_monitor(name):
     """M7 Smart Monitors (#815): a flat Tizen TV board routed by /oic/d alone."""
     from tests.conftest import _load_device
@@ -2453,3 +2546,104 @@ def test_registry_reproduces_golden_state_keys_for_soundbar_q990h():
         name, _load_device(name), device_types=("oic.wk.d", "oic.d.networkaudio")
     )
     assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_registry_reproduces_golden_state_keys_for_soundbar_q850a():
+    """HW-Q850A (#877): every href binds, btConnectionType included."""
+    from tests.conftest import _load_device
+
+    name = "soundbar_q850a"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(
+        name, _load_device(name), device_types=("oic.wk.d", "oic.d.networkaudio")
+    )
+    assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_registry_reproduces_golden_state_keys_for_tp1x_ref_21k_stateless_icemaker():
+    """TP1X_REF_21K (#876): an ice maker reporting no iceMaker.state binds."""
+    from tests.conftest import _load_device
+
+    name = "refrigerator_tp1x_ref_21k_stateless_icemaker"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(
+        name, _load_device(name), device_types=("oic.wk.d", "oic.d.refrigerator")
+    )
+    assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_registry_reproduces_golden_state_keys_for_tv_qn50ls03a_frame():
+    """The Frame 2021 (#868): its category flag is covered."""
+    from tests.conftest import _load_device
+
+    name = "tv_qn50ls03a_frame"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(name, _load_device(name), device_types=("oic.wk.d", "oic.d.tv"))
+    assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_registry_reproduces_golden_state_keys_for_monitor_ls27c902p():
+    """ViewFinity S9 (#891): the UUID-nested light-sensor copy is covered."""
+    from tests.conftest import _load_device
+
+    name = "monitor_ls27c902p"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_state_keys(
+        name, _load_device(name), device_types=("oic.wk.d", "x.com.st.d.monitor")
+    )
+    assert set(state_keys) == set(golden["state_keys"])
+
+
+def test_flexdry_upper_section_binds_its_connection_flag():
+    """#906: the upper section's /connected/vs/0 left the coverage repair open."""
+    from custom_components.localthings.registry.adapter import flatten
+    from custom_components.localthings.registry.by_type import resolve
+    from custom_components.localthings.registry.discovery import discover
+    from tests.conftest import _load_device
+
+    resources = _load_device("flexdry_topload")
+    registry = resolve(resources)
+    assert registry is not None and registry.name == "flexdry"
+    unbound: list[str] = []
+    bound = discover(
+        resources, registry.capabilities, registry.pattern_capabilities, log=unbound.append
+    )
+
+    assert unbound == []
+    assert flatten(bound, resources)["cloud_connected"] is True
+
+
+@pytest.mark.parametrize("name", ["washer_ww11db7b94geu4", "dryer_dv90db7845geu4"])
+def test_registry_reproduces_golden_state_keys_for_quick_drive_models(name):
+    """The two hardware-tested QuickDrive models use full diagnostics captures."""
+    from tests.conftest import _load_device
+
+    resources = _load_device(name)
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    assert _new_state_keys(name, resources) == golden["state_keys"]
+
+
+def test_registry_reproduces_golden_state_keys_for_soundbar_q800a():
+    """Selected Q800A channel resource, routed by its OCF device type."""
+    from tests.conftest import _load_device
+
+    resources = _load_device("soundbar_q800a")
+    golden = json.loads((GOLDEN / "soundbar_q800a.json").read_text())
+    assert (
+        _new_state_keys(
+            "soundbar_q800a", resources, device_types=("oic.wk.d", "oic.d.networkaudio")
+        )
+        == golden["state_keys"]
+    )
+
+
+def test_registry_reproduces_golden_state_keys_for_aim_h04n_system_ac_kit():
+    """The whole AIM-H04N kit (#789): master plus five indoor subdevices, every key prefixed."""
+    name = "airconditioner_aim_h04n_system_ac_kit"
+    golden = json.loads((GOLDEN / f"{name}.json").read_text())
+    state_keys = _new_subdevice_aware_state_keys(name, ("oic.wk.d", "oic.d.airconditioner"))
+    assert set(state_keys) == set(golden["state_keys"]), (
+        f"state_keys mismatch:\n"
+        f"  extra:   {sorted(set(state_keys) - set(golden['state_keys']))}\n"
+        f"  missing: {sorted(set(golden['state_keys']) - set(state_keys))}"
+    )

@@ -2,8 +2,8 @@
 
 Captured on two M7 Smart Monitors (LS32DM702UKXKR, LS43DM703UKXKR, issue
 #815). Their `/sec/tv/*` reps have the same shape as the QE50QN90A TV's in
-#755. Power, volume, input and sound mode are bound without entities on the
-monitor; the TV's media player owns them (MEDIA_PLAYER below).
+#755. The monitor binds the TV's media player (MEDIA_PLAYER below) for power,
+volume, input and sound mode (#936).
 
 The TV section was captured on a 2020 Tizen 5.5 TV (UE50TU7172). Its write
 contracts follow the SmartThings TV plugin and the device's own reps; mode
@@ -99,7 +99,7 @@ def _mode_select(href: str, key: str, icon: str) -> SelectDesc:
     )
 
 
-# The write was confirmed on the QN90A (#755), not yet on a monitor.
+# The write was confirmed on the QN90A (#755).
 PICTURE_MODE = Capability(
     href=HREF_PICTURE,
     poll_tier="warm",
@@ -156,6 +156,7 @@ COVERAGE: list[Capability] = [
     Capability(href="/sec/tv/deviceinfo"),
     Capability(href="/sec/tv/category/monitor"),
     Capability(href="/sec/tv/category/tv"),
+    Capability(href="/sec/tv/category/frametv"),
     Capability(href="/sec/tv/support/features"),
     Capability(href="/sec/tv/onsupport"),
     Capability(href="/sec/tv/tapview"),
@@ -173,12 +174,27 @@ COVERAGE: list[Capability] = [
     Capability(href="/sec/tv/display/orientation"),
     Capability(href="/irblasterRemoteControl"),
     Capability(href="/irblasterRemoteDevice"),
+    # Empty on the UN55DU7200 (#895): the Q-Symphony flag carries no state,
+    # and the TV reports no power. Bind common.ENERGY_METER if one ever does.
+    Capability(href="/sec/tv/qsymphony"),
+    Capability(href="/energy/consumption/vs/0"),
+    # Utility demand response, unsupported locally like /drlc/vs/0 (#895),
+    # and its static energy-saving flags (QN85D and Q7F, #948).
+    Capability(href="/energy/demandResponseLoadControl/vs/0"),
+    # Writing energySavingOperation true answers 2.04 but the TV's energy saving
+    # stays off and the readback stays false (KQ77SC95A, #895), so no switch.
+    Capability(href="/capability/custom.energyType/main/0"),
+    # Art Mode's switch, reported by non-Frame TVs too (QN85D, Q60D, #948).
+    # Shaped like /sec/tv/switch/ambient, but no write is confirmed yet.
+    Capability(href="/sec/tv/switch/art"),
     # Ambient mode, lighting automations and the built-in SmartThings hub.
     Capability(href="/sec/tv/ambient/info"),
     Capability(href="/sec/tv/automation/light/control"),
     Capability(href="/sec/tv/light/control"),
     Capability(href="/sec/tv/iotHub"),
     Capability(href="/childdevices/lifecycle"),
+    # A weather card the SmartThings app pushes; only an empty id seen (QN9D, #945).
+    Capability(href="/capability/weatherContents/main/0"),
     # The current app's thumbnail, a base64 PNG.
     Capability(href="/sec/tv/contentinfo/thumbnail"),
     # Cloud, provider and update plumbing.
@@ -209,6 +225,16 @@ COVERAGE: list[Capability] = [
 # them; bound for captures that carry them.
 APPDATA_PREFIX = "/sec/tv/appdata/"
 APPDATA = Capability(href_prefix=APPDATA_PREFIX, poll_tier="never")
+
+# The light sensor's own SmartThings device, nested under a per-unit UUID
+# (ViewFinity S9, #891): a second copy of /light/sensor/brightness/vs/0 and
+# its parent category. Matched by rt, since the prefix differs on every unit.
+# An S95H TV (#987) nests a copy of /sound/detection/vs/0 the same way.
+SENSOR_CHILD = [
+    Capability(rt_filter="x.com.samsung.vd.ligntsensor.brightness", poll_tier="never"),
+    Capability(rt_filter="x.com.samsung.vd.soundDetection", poll_tier="never"),
+    Capability(rt_filter="x.com.samsung.vd.sensor.parent.category", poll_tier="never"),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -259,6 +285,57 @@ CONTENT_INFO = Capability(
                     else {}
                 ),
             },
+        ),
+    ),
+)
+
+HREF_MEDIA_OUTPUT = "/sec/tv/mediaOutput"
+
+
+def _current_output(rep: dict) -> dict | None:
+    """The outputList row that curMediaOutput points at, if there is one."""
+    rows = rep.get("outputList")
+    if not isinstance(rows, list):
+        return None
+    current = rep.get("curMediaOutput")
+    return next((r for r in rows if isinstance(r, dict) and r.get("id") == current), None)
+
+
+def _output_name(rep: dict) -> str | None:
+    """The selected output's name; the id when no row matches, which keeps an
+    unlisted output visible instead of unknown."""
+    current = rep.get("curMediaOutput")
+    if not isinstance(current, str) or not current:
+        return None
+    row = _current_output(rep)
+    name = row.get("name") if row else None
+    return name if isinstance(name, str) and name else current
+
+
+def _output_attributes(rep: dict, resources: dict) -> dict:
+    row = _current_output(rep) or {}
+    rows = rep.get("outputList")
+    return {
+        "output_id": rep.get("curMediaOutput"),
+        "output_type": row.get("type"),
+        "outputs": [
+            r["name"] for r in rows if isinstance(r, dict) and isinstance(r.get("name"), str)
+        ]
+        if isinstance(rows, list)
+        else [],
+    }
+
+
+# Read-only: a KQ77SC95A answers 2.04 to output writes but never switches. With a
+# receiver selected, /sec/tv/audio is the TV speaker's level, not the receiver's.
+SOUND_OUTPUT = Capability(
+    href=HREF_MEDIA_OUTPUT,
+    poll_tier="warm",
+    entities=(
+        SensorDesc(
+            key="sound_output",
+            rep_fn=_output_name,
+            extra_state_attributes_fn=_output_attributes,
         ),
     ),
 )
@@ -321,6 +398,10 @@ def _screen_off_write(p, rep, href=None):
     return SHOW_MENU_PATH, show_menu_body("pictureOff", "on")
 
 
+# Advertised but not answering a GET while a QE85QN95A is on, so each costs
+# discovery a read timeout; no entity reads them (has_href uses /oic/res).
+UNREAD_HREFS = frozenset({"/sec/tv/remotecontrol", HREF_NATIVE_APP, "/autoreconnect/ap"})
+
 # Accepts KEY_* names; remote.py adds friendly aliases. The notify entity and
 # the screen-off button ride the same anchor: their resources
 # (HREF_NATIVE_APP, HREF_SHOW_MENU) never answer a GET.
@@ -335,6 +416,26 @@ REMOTE = Capability(
             icon="mdi:monitor-off",
             write_fn=_screen_off_write,
             requires_href=HREF_SHOW_MENU,
+            write_only=True,
+        ),
+    ),
+)
+
+# A one-way "enter Ambient Mode" command: it works from live TV and from Art
+# Mode, can't power the TV on, and its rep holds no state (The Frame 2021,
+# #868). KEY_EXIT on the remote leaves Ambient Mode.
+HREF_AMBIENT = "/sec/tv/switch/ambient"
+AMBIENT_MODE = Capability(
+    href=HREF_AMBIENT,
+    poll_tier="never",
+    entities=(
+        ButtonDesc(
+            key="ambient_mode",
+            icon="mdi:image-frame",
+            write_fn=lambda p, rep, href=None: (
+                ["sec", "tv", "switch", "ambient"],
+                {"x.com.samsung.tv.requestor": "user"},
+            ),
             write_only=True,
         ),
     ),
@@ -624,7 +725,8 @@ _PLAYBACK_COMMANDS = (
 
 def _supported_commands(resources: dict) -> frozenset[str]:
     """Commands whose resource the TV reports writable. Never power_on: the
-    OCF endpoint is gone in standby, so turn-on is Wake-on-LAN (av.py)."""
+    OCF endpoint is gone in standby, so turn-on is Wake-on-LAN, plus a
+    switch write while the TV wakes in network standby (av.py)."""
     commands = set()
     power = resources.get(HREF_SWITCH) or {}
     audio = resources.get(HREF_AUDIO) or {}
@@ -745,7 +847,7 @@ MEDIA_PLAYER = Capability(
     ),
 )
 
-# The TV's own capabilities on hrefs the monitor binds for coverage
+# The TV's own capabilities on hrefs TIZEN_BASE binds for coverage
 # (by_type/tv.py swaps them in with _base.replacing).
 TV_REPLACES: list[Capability] = [
     MEDIA_PLAYER,
@@ -755,6 +857,7 @@ TV_REPLACES: list[Capability] = [
     Capability(href=HREF_SOUND, poll_tier="warm"),
     CHANNEL,
     CONTENT_INFO,
+    SOUND_OUTPUT,
     THUMBNAIL,
     FIRMWARE_COVERAGE,
     REMOTE,
@@ -767,6 +870,7 @@ TV_ONLY: list[Capability] = [
     Capability(href=HREF_VIDEO_TRACK, poll_tier="hot"),
     CAST_SESSION,
     CAST_ITEM,
+    AMBIENT_MODE,
 ]
 
 TV_COVERAGE: list[Capability] = [

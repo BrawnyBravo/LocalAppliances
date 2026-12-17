@@ -272,24 +272,22 @@ class _FakeSession:
         return b"\x01"
 
 
-def test_try_enter_observe_mode_succeeds_when_all_hrefs_notify():
+def test_try_enter_observe_mode_succeeds_when_all_hrefs_notify(monkeypatch):
     mgr = _manager()
     session = _FakeSession()
     hrefs = ["/oven/vs/0", "/power/vs/0"]
 
-    def _notify_during_grace_period():
-        # Simulate notifications arriving during the grace period
-        time.sleep(0.005)  # Let the sleep start, then notify partway through
-        for href in hrefs:
-            mgr.on_notification(href, cbor2.dumps({"x": 1}))
+    subscribe = session.subscribe
 
-    # Start background thread to deliver notifications during grace period
-    notifier = threading.Thread(target=_notify_during_grace_period, daemon=True)
-    notifier.start()
+    def subscribe_and_notify(path_segs):
+        token = subscribe(path_segs)
+        mgr.on_notification("/" + "/".join(path_segs), cbor2.dumps({"x": 1}))
+        return token
+
+    monkeypatch.setattr(session, "subscribe", subscribe_and_notify)
 
     try:
-        entered = mgr.try_enter_observe_mode(session, hrefs, grace_period_s=0.02)
-        notifier.join()
+        entered = mgr.try_enter_observe_mode(session, hrefs, grace_period_s=0)
 
         assert entered is True
         assert mgr.mode == "observe"
@@ -489,6 +487,37 @@ def _sweep(mgr: ObserveManager, resources: dict[str, dict]) -> None:
     mgr.log_sweep_discrepancies(resources)
     for href, rep in resources.items():
         mgr.apply(href, rep, source="sweep")
+
+
+def test_an_alarm_re_stamped_with_no_change_is_not_a_missed_notify():
+    """An 8-unit MIM-H04N kit re-stamps each alarm's triggeredTime every few
+    seconds with the same alarms. Counting that as a miss forced a full
+    hot/warm sub-poll every cycle and put the href back on fallback."""
+    mgr = _manager()
+    href = "/0a1b2c3d-0000-4000-8000-000001200007/alarms/vs/0"
+    _observing(mgr, [href])
+
+    def alarms(stamp: str) -> dict:
+        return {
+            "x.com.samsung.da.items": [
+                {
+                    "x.com.samsung.da.code": "FilterAlarm_Off",
+                    "x.com.samsung.da.triggeredTime": stamp,
+                }
+            ]
+        }
+
+    try:
+        mgr.apply(href, alarms("2026-11-26 10:13:25"), source="poll")
+        for stamp in ("2026-11-26 10:13:37", "2026-11-26 10:14:12"):
+            assert mgr.log_sweep_discrepancies({href: alarms(stamp)}) is False
+            mgr.apply(href, alarms(stamp), source="sweep")
+        assert href not in mgr.fallback_hrefs
+
+        cleared = {"x.com.samsung.da.items": []}
+        assert mgr.log_sweep_discrepancies({href: cleared}) is True
+    finally:
+        mgr.close()
 
 
 def test_href_the_sweep_keeps_finding_stale_goes_back_on_fallback():

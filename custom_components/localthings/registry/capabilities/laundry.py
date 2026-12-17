@@ -803,8 +803,12 @@ def washer_cycle_fallback(value, resources):
 
 
 def _table_id(resources, table_href):
-    rep = resources.get(table_href) or {}
-    return rep.get("x.com.samsung.da.st.courseTable")
+    hrefs = (table_href,) if isinstance(table_href, str) else table_href
+    for href in hrefs:
+        table = (resources.get(href) or {}).get("x.com.samsung.da.st.courseTable")
+        if isinstance(table, str) and table:
+            return table
+    return None
 
 
 def cycle_select(*, translation_key, icon, table_href=None, display_fn=None, variant_fn=None):
@@ -823,7 +827,8 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None, var
     the same hex code could mean a different course. An absent or
     unrecognized table id falls back to the name-only ``cycle`` key
     instead of borrowing a label from another board generation --
-    translating a new table is a translations-only change.
+    translating a new table is a translations-only change. A tuple of
+    hrefs is tried in order; the first that reports a table wins.
 
     The raw course code remains writable regardless; its display uses
     display_fn when supplied, otherwise it remains raw. display_fn is an
@@ -895,6 +900,45 @@ def cycle_select(*, translation_key, icon, table_href=None, display_fn=None, var
 # prefixes and presence/validation needs on top.
 
 
+# LaundryOutTime_<minutes> is the app's reminder that a finished load is
+# still in the drum, repeated every 30, 60 or 90 minutes; 0 is off (issue
+# #515). A plain one-token write, measured on a WD91N642OOW and a WW6500,
+# and on a TP6X_DRYER DV80M8214AW (#889).
+# Some boards add 128 to the minutes: a WW11DB8B95GBU4 set to 30 then read
+# 158 (#871), as a onebody combo also reports. What the flag means is
+# unconfirmed, so it is masked off and never written.
+_LAUNDRY_OUT_TIMES = ("0", "30", "60", "90")
+_LAUNDRY_OUT_FLAG = 0x80
+
+
+def _laundry_out_time(rep):
+    raw = option_value(rep.get("x.com.samsung.da.options"), "LaundryOutTime")
+    try:
+        minutes = str(int(raw) & ~_LAUNDRY_OUT_FLAG)
+    except (TypeError, ValueError):
+        return None
+    return minutes if minutes in _LAUNDRY_OUT_TIMES else None
+
+
+def _laundry_out_time_write(p, rep, href=None):
+    if p not in _LAUNDRY_OUT_TIMES:
+        return None
+    return ["course", "vs", "0"], {
+        "x.com.samsung.da.options": option_write("LaundryOutTime", p),
+    }
+
+
+LAUNDRY_OUT_TIME = SelectDesc(
+    key="laundry_out_time",
+    icon="mdi:bell-alert-outline",
+    entity_category="config",
+    options=_LAUNDRY_OUT_TIMES,
+    exists_fn=lambda rep, resources: _laundry_out_time(rep) is not None,
+    rep_fn=_laundry_out_time,
+    write_fn=_laundry_out_time_write,
+)
+
+
 def bool_option_write(prefix):
     def write(p, rep, href=None):
         if p not in ("On", "Off"):
@@ -947,6 +991,7 @@ def bool_option_switch(
     gate_on_presence=False,
     validate_fn=None,
     extra_state_attributes_fn=None,
+    needs_remote_control=True,
 ):
     """A SwitchDesc over a '<prefix>_On'/'<prefix>_Off' options[] token.
 
@@ -968,7 +1013,108 @@ def bool_option_switch(
         write_fn=bool_option_write(prefix),
         validate_fn=validate_fn,
         extra_state_attributes_fn=extra_state_attributes_fn,
+        needs_remote_control=needs_remote_control,
     )
+
+
+def _is_hex(value):
+    return (
+        isinstance(value, str) and bool(value) and all(c in "0123456789abcdefABCDEF" for c in value)
+    )
+
+
+# Availability bytes follow supportedOptions record order, not editCourseList
+# (#511). Extra Rinse and QuickDrive only use a well-formed supportedOptions
+# table; unknown availability leaves the decision to the appliance.
+def course_option_switch(
+    key,
+    icon,
+    prefix,
+    availability_field,
+    *,
+    supported_options_only=False,
+    needs_remote_control=True,
+):
+    """Build a course-dependent toggle from the device's option tokens and bitmap."""
+
+    def _supported_options_table(course_rep):
+        """The supportedOptions hex table, or None when it is missing or
+        malformed."""
+        table = course_rep.get("x.com.samsung.da.supportedOptions")
+        if isinstance(table, list):
+            table = table[0] if table else None
+        return table if _is_hex(table) else None
+
+    def course_supported(rep, resources):
+        """Whether the selected course allows this toggle; None when the
+        availability data can't be resolved (unrecognized course, missing
+        or mismatched-length bitmap)."""
+        opts = rep.get("x.com.samsung.da.options") or []
+        current = option_value(opts, "Course")
+        course_rep = resources.get("/course/vs/0") or {}
+        if supported_options_only:
+            table = _supported_options_table(course_rep)
+            if table is None:
+                return None
+            course_rep = {
+                **course_rep,
+                "x.com.samsung.da.supportedOptions": table,
+            }
+            courses = _course_codes_from_supported_options(course_rep)
+        else:
+            courses = _course_codes_from_supported_options(course_rep) or cycle_options(resources)
+        if not current or current not in courses:
+            return None
+        raw = option_value(opts, availability_field)
+        if supported_options_only:
+            if not _is_hex(raw) or len(raw) % 2:
+                return None
+        elif raw is None:
+            return None
+        pairs = hex_pairs(raw)
+        if len(pairs) != len(courses):
+            return None
+        return pairs[courses.index(current)] == "F0"
+
+    def validate(p, rep, resources):
+        """Reject turning on when the selected course's byte in
+        `availability_field` isn't 'F0'. Turning off is never blocked, and
+        unresolvable data allows the write -- a false rejection is worse
+        than an occasional no-op."""
+        if p != "On":
+            return None
+        supported = course_supported(rep, resources)
+        if supported is False:
+            return f"{key}_unavailable_for_cycle"
+        return None
+
+    def extra_attributes(rep, resources):
+        """Report whether this option is supported for the active course."""
+        supported = course_supported(rep, resources)
+        return {"course_supported": supported}
+
+    return bool_option_switch(
+        key,
+        icon,
+        prefix,
+        entity_category="config",
+        gate_on_presence=True,
+        validate_fn=validate,
+        extra_state_attributes_fn=extra_attributes,
+        needs_remote_control=needs_remote_control,
+    )
+
+
+# Smart-Control-off QuickDrive On/Off writes are confirmed only on
+# WW11DB7B94GEU4 and DV90DB7845GEU4; other token-reporting boards are unverified.
+QUICK_DRIVE = course_option_switch(
+    "quick_drive",
+    "mdi:fast-forward",
+    "QuickDrive",
+    "QuickDriveSet",
+    supported_options_only=True,
+    needs_remote_control=False,
+)
 
 
 # /wm/jobbeginingstatus/vs/0 -- the "why did the cycle not start" reason

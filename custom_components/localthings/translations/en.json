@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "Station water leak"
+      },
+      "uv_sterilization": {
+        "name": "UV sterilization"
+      },
+      "energy_saving_active": {
+        "name": "Energy saving active"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "Pair Bluetooth"
+      },
+      "ambient_mode": {
+        "name": "Ambient mode"
       },
       "screen_off": {
         "name": "Screen off"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light": {
+        "name": "Ambient light"
+      },
       "paired_hood_light": {
         "name": "Paired hood light"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "Setpoint"
+      },
+      "food_probe_target": {
+        "name": "Food probe target"
       },
       "paired_hood_shutoff_timer": {
         "name": "Paired hood shutoff timer"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "Center level"
+      },
+      "channel_level_front": {
+        "name": "Front level"
       },
       "channel_level_front_top": {
         "name": "Front top level"
@@ -662,7 +680,10 @@
           "ad": "Shirt/Blouse",
           "ae": "Undergarment",
           "af": "Sweater",
-          "b0": "Accessory"
+          "b0": "Accessory",
+          "92": "Air Wash",
+          "b4": "Outdoor Care",
+          "95": "Time Dry"
         }
       },
       "dryer_cycle_table_03": {
@@ -1441,6 +1462,14 @@
           "high": "High"
         }
       },
+      "ambient_light_color": {
+        "name": "Ambient light color",
+        "state": {
+          "natural": "Natural",
+          "cool": "Cool",
+          "warm": "Warm"
+        }
+      },
       "audio_prompt_language": {
         "name": "Audio prompt language",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "Intensive",
           "light": "Light"
         }
+      },
+      "vertical_angle": {
+        "name": "Vertical vane angle"
+      },
+      "horizontal_angle": {
+        "name": "Horizontal vane angle"
       }
     },
     "sensor": {
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "Installation type"
       },
+      "bluetooth_connection_type": {
+        "name": "Bluetooth connection type"
+      },
       "audio_codec": {
         "name": "Audio codec"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "Movement"
+      },
+      "robot_last_clean_start": {
+        "name": "Last clean started"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Last clean elapsed time"
+      },
+      "robot_last_clean_cells": {
+        "name": "Last clean cells cleaned"
+      },
+      "robot_last_clean_type": {
+        "name": "Last clean type"
+      },
+      "robot_last_clean_suction": {
+        "name": "Last clean suction"
+      },
+      "robot_last_clean_error": {
+        "name": "Last clean error"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Voice feedback language"
+      },
+      "robot_speaker_level": {
+        "name": "Speaker level"
       },
       "oven_setpoint": {
         "name": "Setpoint"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "Battery health"
+      },
+      "deodorization_filter_usage": {
+        "name": "Deodorizing filter usage"
+      },
+      "deodorization_filter_status": {
+        "name": "Deodorizing filter status",
+        "state": {
+          "normal": "Normal",
+          "wash": "Wash",
+          "replace": "Replace"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Dust collector filter usage"
+      },
+      "dust_collector_filter_status": {
+        "name": "Dust collector filter status",
+        "state": {
+          "normal": "Normal",
+          "wash": "Wash",
+          "replace": "Replace"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "UV sterilization type"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Ambient light follows power"
+      },
       "led_night_light": {
         "name": "Door LED night light"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "Pre-wash"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Rapid freezing"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Hi-temp wash"
+      },
+      "zone_booster": {
+        "name": "Zone booster"
+      },
       "damp_alert": {
         "name": "Damp alert"
+      },
+      "stay_connect": {
+        "name": "Stay connected"
       },
       "extra_rinse": {
         "name": "Extra rinse"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "Lighting"
+      },
+      "ai_energy_mode": {
+        "name": "AI Energy Mode"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "Add Samsung appliance",
         "description": "Enter the IP address of your Samsung appliance. LocalThings sets it up automatically with a self-signed certificate — most appliances need nothing else.",
         "data": {
-          "host": "IP address"
+          "host": "IP address",
+          "use_max_fragment_length": "Use max_fragment_length"
         },
         "data_description": {
-          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50)."
+          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50).",
+          "use_max_fragment_length": "For appliances that drop off Wi-Fi during setup. Setup already tries it by itself after a handshake times out; tick this to use it from the start."
         }
       },
       "user_reuse": {
         "title": "Add Samsung appliance",
         "description": "Enter the IP address of your Samsung appliance. The CA credentials from an existing LocalThings appliance will be reused.",
         "data": {
-          "host": "IP address"
+          "host": "IP address",
+          "use_max_fragment_length": "Use max_fragment_length"
         },
         "data_description": {
-          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50)."
+          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50).",
+          "use_max_fragment_length": "For appliances that drop off Wi-Fi during setup. Setup already tries it by itself after a handshake times out; tick this to use it from the start."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "Change appliance address",
         "description": "Enter the appliance's current IP address. Everything else about this device stays as it is — its entities, history and automations are kept.",
         "data": {
-          "host": "IP address"
+          "host": "IP address",
+          "use_max_fragment_length": "Use max_fragment_length"
         },
         "data_description": {
-          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50)."
+          "host": "Local IP address of your Samsung appliance (e.g. 192.168.1.50).",
+          "use_max_fragment_length": "Ticked: always use it. Unticked: try a plain handshake first and use max_fragment_length only if that times out."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "Accept a new appliance certificate?",
         "description": "The appliance at {host} presented a different security certificate than the one this entry was set up with. Nothing has been sent to it yet.\n\nRecorded certificate:\n{old_fingerprint}\n\nCertificate presented now:\n{new_fingerprint}\n\nOnly continue if you know this is your appliance (for example after a repair, a reset or a board replacement). Submit to accept the new certificate and send this entry's access token to it; close this dialog to leave the entry unchanged."
+      },
+      "non_appliance_stack": {
+        "title": "Appliance not found behind this address",
+        "description": "{host} answered, but only with a helper OCF service, not the appliance's own. Samsung appliances run this helper alongside their own service, and some leave only the helper answering while they're asleep or in standby. LocalThings looked for the appliance's own service and didn't find it. That usually means one of these:\n\n- **The appliance is asleep or in standby.** Wake it: turn a TV or soundbar on, or touch the appliance's screen or control panel. Then try again within a minute.\n- **Home Assistant can't see the appliance's discovery traffic.** It has to be on the same subnet and VLAN. A Home Assistant container on a Docker bridge network doesn't count: use host networking or a macvlan network.\n\nA pre-shared key won't help here. The helper refuses every credential, so setup has to reach the appliance's own service first.",
+        "menu_options": {
+          "retry_probe": "Try again",
+          "user": "Enter a different address"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "Ports in the local API range are reachable at that address, but nothing there answered a DTLS handshake. Check that the IP address belongs to the appliance and not another device on your network.",
       "exec_memory_denied": "Home Assistant isn't allowed to create executable memory, which the DTLS library needs for its callbacks, so no handshake could even start. This is a setting on the Home Assistant host, not a problem with the appliance. On a systemd install, set MemoryDenyWriteExecute=no (or remove the line) in the Home Assistant service unit and restart it. SELinux's deny_execmem setting and hardened kernels can cause the same. The Home Assistant log has the exact error.",
       "appliance_no_dtls": "That address is a Samsung appliance — it identified itself as {model} over the unencrypted discovery channel and advertised its secure port as {port} — but it never completed a DTLS handshake there. The address is not the problem. Check whether the appliance has Remote Control or a similar setting switched off at its panel, and see the Home Assistant log for the exact failure.",
-      "non_appliance_stack": "Something at that IP address answered, but it identified itself as an OCF service that isn't an appliance. Some Samsung appliances run one alongside their own, and LocalThings can only find the appliance behind it when Home Assistant is on the same network segment. Put Home Assistant and the appliance on the same subnet and VLAN, then try again.",
+      "non_appliance_stack": "Something at that IP address answered, but only with a helper OCF service, not the appliance's own. If the appliance is asleep or in standby, wake it and try again. Otherwise, Home Assistant has to be on the same subnet and VLAN as the appliance, and not on a Docker bridge network.",
       "multiple_appliances": "More than one Samsung appliance answers at that IP address, and LocalThings can't yet choose between them. Please report it on the LocalAppliances issue tracker and include the Home Assistant log.",
       "handshake_timeout": "The appliance answered on its local API port but never finished the DTLS handshake, even after a retry. Try again. If it keeps failing, restarting the appliance clears the connections it is still holding; the Home Assistant log has the exact failure.",
       "cert_rejected": "The appliance rejected the certificate. The CA certificate and key are most likely not the AC14K_M CA this appliance trusts, or they don't pair. The Home Assistant log records the exact alert the appliance sent.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "The appliance refused the DTLS handshake for a reason unrelated to the certificate, most likely a protocol or cipher mismatch. The Home Assistant log records the exact alert it sent.",
       "cloud_unreachable": "Couldn't reach Samsung's cloud gateway to fetch the UUID needed to mint this device's certificate. Check Home Assistant's internet access and try again.",
       "unexpected_response": "Connected to the device successfully, but it didn't return a usable device description. It may not be an appliance this integration supports. The Home Assistant log records what it sent.",
+      "tv_in_standby": "The TV is in standby. Turn it on, then try again.",
       "cannot_connect": "Cannot connect to the device. Check that the IP address is correct and the appliance is switched on and connected to your network.",
       "invalid_ca": "The CA certificate or private key could not be loaded. Verify the PEM contents are correct and the key matches the certificate.",
       "unknown": "Unexpected error. Check the Home Assistant logs for details.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "Configuration flow is already in progress",
       "reconfigure_successful": "Address updated",
       "no_entry_for_mac": "No configured appliance stores that MAC address",
+      "second_interface": "Another network interface of a configured appliance, which still answers at its current address",
       "reauth_successful": "The new device token works; the appliance is reconnecting.",
       "reauth_unsupported": "This appliance has no credential to renew here. If it stopped answering, remove and re-add it."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "A resource href is required."
     },
+    "write_href_query": {
+      "message": "A write can't carry a query: {href} has one. Write to the path without it."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak isn't available on the selected cycle."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive isn't available on the selected cycle."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "Pre-wash isn't available on the selected cycle."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "Power control isn't available for this device"
     },
+    "tv_off": {
+      "message": "The TV is off. Turn it on first."
+    },
     "wake_on_lan_failed": {
       "message": "Couldn't send Wake-on-LAN to the TV: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "The notification message is empty."
     },
+    "audio_notification_unsupported": {
+      "message": "This device can't play audio notifications."
+    },
+    "audio_notification_media_type": {
+      "message": "The soundbar plays audio as notifications (music, url or an audio/* type), not {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} isn't an http(s) link to an audio file."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Couldn't convert the audio for the soundbar: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant has no local URL the soundbar can download the audio from. Set the local network URL in Settings > System > Network."
+    },
     "settings_unsupported": {
       "message": "This device has no TV settings menu to control."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Couldn't send Wake-on-LAN to the TV: no network route to {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "The heat pump doesn't accept a temperature setpoint in its current mode. Switch the zone to Heat to set one."
     }
   },
   "selector": {

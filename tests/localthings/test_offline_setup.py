@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any, cast
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -32,10 +32,15 @@ from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from smartthings_local.errors import SessionTimeoutError
 
 from custom_components.localthings.const import DOMAIN, SUMMARY_INTERVAL_S
-from custom_components.localthings.coordinator import LocalThingsCoordinator, bound_id
+from custom_components.localthings.coordinator import (
+    LocalThingsCoordinator,
+    _powered_off,
+    bound_id,
+)
 from custom_components.localthings.registration import is_included
 from custom_components.localthings.registry.adapter import _key
 from custom_components.localthings.registry.batch import parse_device0_batch
+from custom_components.localthings.registry.encode import from_json_safe
 from custom_components.localthings.registry.identity import DeviceIdentity
 
 from .conftest import FIXTURES
@@ -592,6 +597,139 @@ async def test_offline_load_survives_repeated_poll_failures(
 
 
 # ---------------------------------------------------------------------------
+# Carrying a powered-off appliance through a restart
+# ---------------------------------------------------------------------------
+
+
+def _washer_powered(power: str) -> dict:
+    resources = _load_washer()
+    resources["/power/vs/0"] = {**resources["/power/vs/0"], "x.com.samsung.da.power": power}
+    resources["/power/0"] = {**resources["/power/0"], "value": power == "On"}
+    return resources
+
+
+def _power_switch_state(hass: HomeAssistant, entry) -> str:
+    ent_reg = er.async_get(hass)
+    (power,) = (
+        e
+        for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)
+        if e.unique_id.endswith("_power_switch")
+    )
+    state = hass.states.get(power.entity_id)
+    assert state is not None
+    return state.state
+
+
+async def test_powered_off_appliance_restarts_as_off(hass: HomeAssistant, mock_entry) -> None:
+    """A washer that powered itself off stops answering locally minutes
+    later, so a restart after that showed it unavailable until it was woken
+    by hand. Off at the last close comes back off."""
+    await _setup_online_then_unload(hass, mock_entry, _washer_powered("Off"))
+
+    with _unreachable():
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert _power_switch_state(hass, mock_entry) == "off"
+        await _tick(hass)
+
+    coordinator: LocalThingsCoordinator = hass.data[DOMAIN][mock_entry.entry_id]
+    assert coordinator.last_update_success
+    assert _power_switch_state(hass, mock_entry) == "off"
+
+    with _reachable(_washer_powered("On")):
+        await _tick(hass)
+
+    assert _power_switch_state(hass, mock_entry) == "on"
+
+
+async def test_restored_off_state_drops_ocf_identity(
+    hass: HomeAssistant, mock_entry, hass_storage
+) -> None:
+    """Issue #1004: a saved /oic/p never answers again from /device/0, so
+    restoring it kept it in the cache and re-saved it at every close."""
+    await _setup_online_then_unload(hass, mock_entry, _washer_powered("Off"))
+    key = f"{DOMAIN}.{mock_entry.entry_id}.last_state"
+    hass_storage[key]["data"]["resources"]["/oic/p"] = {"mnmn": "Samsung Electronics"}
+
+    with _unreachable():
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    coordinator: LocalThingsCoordinator = hass.data[DOMAIN][mock_entry.entry_id]
+    assert _power_switch_state(hass, mock_entry) == "off"
+    assert "/oic/p" not in coordinator.last_resources
+
+
+async def test_powered_on_appliance_still_restarts_unavailable(
+    hass: HomeAssistant, mock_entry
+) -> None:
+    """Only a saved power-off is carried: an appliance last seen on may be
+    mid-cycle or may since have switched off, and its last values would be
+    a guess."""
+    await _setup_online_then_unload(hass, mock_entry, _washer_powered("On"))
+
+    with _unreachable():
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert all(s.state == "unavailable" for s in hass.states.async_all())
+
+
+async def test_last_state_removed_when_entry_removed(
+    hass: HomeAssistant, mock_entry, hass_storage
+) -> None:
+    await _setup_online_then_unload(hass, mock_entry, _washer_powered("Off"))
+    key = f"{DOMAIN}.{mock_entry.entry_id}.last_state"
+    assert hass_storage[key]["data"]["resources"]
+
+    await hass.config_entries.async_remove(mock_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass_storage.get(key, {}).get("data") is None
+
+
+async def test_last_state_saved_through_homeassistant_stop(
+    hass: HomeAssistant, mock_entry, hass_storage
+) -> None:
+    """A real restart saves from the EVENT_HOMEASSISTANT_STOP handler while
+    HA is stopping, when Store holds the write until the final-write stage,
+    not from an explicit unload. Go through the whole hass.async_stop()."""
+    key = f"{DOMAIN}.{mock_entry.entry_id}.last_state"
+    with _reachable(_washer_powered("Off")):
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass_storage.get(key, {}).get("data") is None
+        await hass.async_stop()
+
+    assert _powered_off(from_json_safe(hass_storage[key]["data"]["resources"]))
+
+
+async def test_last_state_discarded_once_the_appliance_answers(
+    hass: HomeAssistant, mock_entry, hass_storage
+) -> None:
+    """Only the most recent close may be restored. Saved off, then seen
+    running, then stopped without a close (a crash or power loss) while the
+    appliance is dark: the earlier off must not come back."""
+    key = f"{DOMAIN}.{mock_entry.entry_id}.last_state"
+    await _setup_online_then_unload(hass, mock_entry, _washer_powered("Off"))
+    assert hass_storage[key]["data"]["resources"]
+
+    with _reachable(_washer_powered("On")):
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass_storage.get(key, {}).get("data") is None
+        # Stands in for the unclean stop: async_close never gets to save.
+        with patch(f"{_COORD}._async_save_last_state", AsyncMock()):
+            await hass.config_entries.async_unload(mock_entry.entry_id)
+            await hass.async_block_till_done()
+
+    with _unreachable():
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert all(s.state == "unavailable" for s in hass.states.async_all())
+
+
+# ---------------------------------------------------------------------------
 # What a cycle against a dark appliance costs (issue #269)
 # ---------------------------------------------------------------------------
 
@@ -1047,6 +1185,36 @@ async def test_an_unresolved_type_is_a_short_read_not_a_new_appliance(
     assert coordinator.device_type_name is None
     reload.assert_not_called()
     assert set(full) <= set(hass_storage[_store_key(mock_entry)]["data"]["resources"])
+
+
+async def test_a_type_resolved_later_takes_its_family_read_lock(
+    hass: HomeAssistant, mock_entry, hass_storage
+) -> None:
+    """`read_per_href_lock` follows the family a later read resolves, as
+    `subscribe_tiers` does."""
+    from custom_components.localthings import coordinator as coordinator_module
+
+    full, materialized, _ = _ehs_snapshot(hass_storage, mock_entry)
+    coordinator = LocalThingsCoordinator(hass, mock_entry)
+    assert await coordinator.async_rehydrate()
+    identity = coordinator._identity
+    assert identity is not None
+    coordinator._identity = replace(identity, device_types=())
+    short = {href: rep for href, rep in full.items() if not href.endswith("/information/vs/0")}
+    await _first_live_cycle(hass, coordinator, short, materialized)
+    assert coordinator.device_type_name is None
+    assert not coordinator._read_per_href_lock
+    coordinator._identity = identity
+    real = coordinator_module.registry_for
+
+    def _opted_in(name):
+        return replace(real(name), read_per_href_lock=True)
+
+    with patch.object(coordinator_module, "registry_for", _opted_in):
+        assert await coordinator._grow(full, list(materialized), bank=full)
+
+    assert coordinator.device_type_name is not None
+    assert coordinator._read_per_href_lock
 
 
 async def test_an_owner_that_lost_most_of_its_resources_still_prunes_them(

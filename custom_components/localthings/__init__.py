@@ -16,7 +16,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from . import camera_dash
+from . import audio_notify, camera_dash
+from .announce import async_watch_alive
 from .cleanup import async_delete_removed_issues, async_notify_removed, async_reconcile_entities
 from .const import (
     CONF_DEVICE_TYPE,
@@ -31,9 +32,11 @@ from .const import (
 from .coordinator import (
     LocalThingsCoordinator,
     disabled_subdevice_keys,
+    last_state_store,
     mode_spec_store,
     snapshot_store,
 )
+from .devices import device_info_get
 from .entity import async_load_instance_names, async_migrate_subdevice_case
 from .registry.identity import resolve_serial
 from .rekey import rekey_entry
@@ -315,8 +318,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # Start out as an offline load always has: entities unavailable
             # until the device answers, and no "Error fetching" from the base
             # class when an appliance that is simply switched off fails that
-            # first poll.
-            coordinator.last_update_success = False
+            # first poll. The one exception is an appliance that was powered
+            # off when this entry last closed, which carries on as off.
+            coordinator.last_update_success = await coordinator.async_restore_off_state()
             # This refresh starts before the platforms are forwarded, so a
             # device that answers quickly can finish its live discovery while
             # setup is still going. Either way the platforms register the
@@ -379,6 +383,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.instance_names = await async_load_instance_names(hass)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         coordinator.async_watch_late_evidence()
+        if coordinator.is_tv() and (
+            unwatch := await async_watch_alive(
+                hass, entry.data[CONF_HOST], coordinator.async_device_announced
+            )
+        ):
+            entry.async_on_unload(unwatch)
     except BaseException:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         await coordinator.async_close()
@@ -431,9 +441,9 @@ async def async_remove_config_entry_device(
     coordinator: LocalThingsCoordinator | None = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if coordinator is None:
         return True  # entry not loaded -- nothing claims this device
-    live = set(coordinator.device_info.get("identifiers") or set())
+    live = set(device_info_get(coordinator.device_info, "identifiers") or set())
     for subdevice in coordinator.subdevices:
-        live |= set(coordinator.device_info_for(subdevice).get("identifiers") or set())
+        live |= set(device_info_get(coordinator.device_info_for(subdevice), "identifiers") or set())
     return not (device.identifiers & live)
 
 
@@ -447,6 +457,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     await snapshot_store(hass, entry).async_remove()
     await mode_spec_store(hass, entry).async_remove()
+    await last_state_store(hass, entry).async_remove()
     async_delete_removed_issues(hass, entry)
     if entry.data.get(CONF_TRANSPORT) == TRANSPORT_LEGACY_HTTP:
         from .legacy_http_transport import forget
@@ -461,4 +472,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         coordinator: LocalThingsCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.async_close()
+        if not hass.data[DOMAIN]:
+            audio_notify.async_clear(hass)
     return unloaded

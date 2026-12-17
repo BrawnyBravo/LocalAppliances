@@ -22,6 +22,7 @@ from smartthings_local.errors import SessionClosedError, SessionError, SessionTi
 from custom_components.localthings.const import (
     CONF_BYPASS_REMOTE_CONTROL,
     CONF_DEVICE_TOKEN,
+    CONF_DEVICE_TYPE,
     CONF_HOST,
     CONF_LEGACY_FAMILY,
     CONF_TRANSPORT,
@@ -160,6 +161,31 @@ def test_run_discovery_detects_washer_via_model_fallback(hass: HomeAssistant, mo
     assert coordinator.device_type_name == "washer"
 
 
+@pytest.mark.parametrize(("known_type", "level"), [("refrigerator", "DEBUG"), (None, "WARNING")])
+def test_an_unresolved_read_warns_only_for_an_untyped_entry(
+    hass: HomeAssistant, caplog, known_type, level
+) -> None:
+    """#882: a DONGLE_0260 fridge typed at setup logged "unknown device type"
+    on every start, from a read that named nothing. Only an entry never typed
+    is worth the warning that asks for a report."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={**ENTRY_DATA, CONF_DEVICE_TYPE: known_type},
+        unique_id="localthings_untyped_read",
+        version=4,
+    )
+    entry.add_to_hass(hass)
+    coordinator = LocalThingsCoordinator(hass, entry)
+    with caplog.at_level("DEBUG"):
+        coordinator._run_discovery({"/power/vs/0": {"x.com.samsung.da.power": "On"}})
+
+    assert coordinator.device_type_name is None
+    (record,) = [r for r in caplog.records if "unknown device type" in r.getMessage()]
+    assert record.levelname == level
+
+
 def test_run_discovery_routes_an_unmapped_legacy_family_like_any_device(
     hass: HomeAssistant,
 ) -> None:
@@ -293,7 +319,7 @@ def test_discovery_backfills_a_legacy_entry_identity(hass: HomeAssistant, legacy
     """An entry migrated from before identity was stored learns it on its
     first poll and keeps it, so the *next* restart registers the device fully
     named before any entity exists instead of renaming it a second time."""
-    from custom_components.localthings.const import CONF_DEVICE_TYPE, CONF_MODEL, CONF_SERIAL
+    from custom_components.localthings.const import CONF_MODEL, CONF_SERIAL
 
     coordinator = LocalThingsCoordinator(hass, legacy_entry)
     coordinator._run_discovery(_load_fridge())
@@ -1209,7 +1235,7 @@ async def test_cancelled_subpoll_keeps_the_session_lock_until_its_read_returns(
     release = threading.Event()
     stops: list[threading.Event] = []
 
-    def _slow_read(hrefs, *, stop):
+    def _slow_read(hrefs, *, stop, **_options):
         stops.append(stop)
         reading.set()
         release.wait(5)
@@ -2379,6 +2405,68 @@ def test_local_source_port_non_ipv4_falls_back_to_hash() -> None:
     port = _local_source_port("some-hostname")
     assert port == _local_source_port("some-hostname")
     assert DTLS_LOCAL_PORT_BASE <= port <= DTLS_LOCAL_PORT_BASE + 0xFF
+
+
+def test_local_source_port_moves_only_the_newer_of_a_colliding_pair() -> None:
+    """#918: 10.0.0.99 and 10.0.1.99 shared a port and broke each other's
+    sessions. The newer device takes a port above the last-octet range; the
+    earlier one, and a host with a unique octet, keep theirs."""
+    older, newer = "10.0.0.99", "10.0.1.99"
+    moved = _local_source_port(newer, [older, "10.0.0.97"])
+
+    assert _local_source_port(older, ["10.0.0.97"]) == DTLS_LOCAL_PORT_BASE + 99
+    assert DTLS_LOCAL_PORT_BASE + 0xFF < moved <= 65535
+    assert moved == _local_source_port(newer, [older])
+    assert _local_source_port("10.0.0.97", [older, newer]) == DTLS_LOCAL_PORT_BASE + 97
+    assert _local_source_port(older, [older]) == DTLS_LOCAL_PORT_BASE + 99
+
+
+def test_earlier_hosts_orders_entries_by_creation() -> None:
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+
+    from custom_components.localthings.transport import earlier_hosts
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    a, b, c = (
+        SimpleNamespace(entry_id=n, created_at=start + timedelta(days=i), data={"host": h})
+        for i, (n, h) in enumerate((("a", "10.0.0.99"), ("b", "10.0.1.99"), ("c", "10.0.2.99")))
+    )
+
+    assert earlier_hosts([a, b, c]) == ["10.0.0.99", "10.0.1.99", "10.0.2.99"]
+    assert earlier_hosts([a, b, c], b) == ["10.0.0.99"]
+    assert earlier_hosts([a, b, c], a) == []
+
+
+@pytest.mark.parametrize("twin_is_older", [True, False])
+async def test_the_newer_of_two_entries_dials_from_its_own_port(
+    hass: HomeAssistant, mock_entry, twin_is_older: bool
+) -> None:
+    """The coordinator reads the earlier entries on the event loop for the
+    port its connect picks in the executor (#918)."""
+    from datetime import timedelta
+
+    from homeassistant.const import CONF_HOST
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.localthings.const import DOMAIN
+
+    host, twin = mock_entry.data[CONF_HOST], "10.0.1.254"
+    assert host == "10.0.0.254"
+    shift = timedelta(days=-1 if twin_is_older else 1)
+    twin_entry = MockConfigEntry(domain=DOMAIN, data={**mock_entry.data, CONF_HOST: twin})
+    # ConfigEntry guards its attributes; MockConfigEntry takes no created_at.
+    object.__setattr__(twin_entry, "created_at", mock_entry.created_at + shift)
+    twin_entry.add_to_hass(hass)
+    coordinator = LocalThingsCoordinator(hass, mock_entry)
+
+    with patch("custom_components.localthings.coordinator.create_transport") as create:
+        create.return_value.connect.side_effect = OSError("stop here")
+        with pytest.raises(OSError):
+            coordinator._open_session(49154)
+
+    port = create.call_args.kwargs["local_port"]
+    assert (port != _local_source_port(host)) is twin_is_older
 
 
 # ----------------------------------------------------------------------

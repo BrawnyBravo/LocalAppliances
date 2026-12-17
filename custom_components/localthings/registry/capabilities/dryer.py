@@ -5,18 +5,20 @@ remote-control fallback pairs, buzzer, energy meter, job-beginning-status, and
 the /course/vs/0 cycle select -- lives in laundry.py.
 
   /washer/vs/0   -> DRYER_SETTINGS (dryLevel, dryTime, dryerType, wrinklePrevent)
-  /course/vs/0   -> DRYER_COURSE (cycle select, damp alert, wrinkle-prevent
-                    active; see below)
+  /course/vs/0   -> DRYER_COURSE (cycle select, damp alert, stay connect,
+                    laundry-out reminder, wrinkle-prevent active; see below)
   /diagnosis/vs/0 -> DRYER_DIAGNOSIS
 """
 
 from ..capability import Capability
-from ..entities import BinarySensorDesc, SelectDesc, SensorDesc, SwitchDesc
+from ..entities import BinarySensorDesc, ButtonDesc, SelectDesc, SensorDesc, SwitchDesc
 from .common import diagnosis_status, option_value
 from .laundry import (
+    LAUNDRY_OUT_TIME,
     OPTION_KIND_DRY,
     OPTION_KIND_DRY_TIME,
     OPTION_KIND_WATER_TEMPERATURE,
+    QUICK_DRIVE,
     bool_option_exists,
     bool_option_light,
     course_narrowed_options,
@@ -171,18 +173,32 @@ DRYER_SETTINGS = Capability(
 # Damp Alert maps to MixedLoadBell; its Enable/Disable vocabulary requires a
 # dedicated writer. The per-course bitmap is not confirmed enough to safely
 # reject a write, so this control stays ungated.
-def _damp_alert_write(p, rep, href=None):
-    if p == "On":
-        value = "Enable"
-    elif p == "Off":
-        value = "Disable"
-    else:
-        return None
-    if not rep.get("x.com.samsung.da.options"):
-        return None
-    return ["course", "vs", "0"], {
-        "x.com.samsung.da.options": option_write("MixedLoadBell", value),
-    }
+def _enable_option_write(prefix):
+    def write(p, rep, href=None):
+        if p == "On":
+            value = "Enable"
+        elif p == "Off":
+            value = "Disable"
+        else:
+            return None
+        if not rep.get("x.com.samsung.da.options"):
+            return None
+        return ["course", "vs", "0"], {
+            "x.com.samsung.da.options": option_write(prefix, value),
+        }
+
+    return write
+
+
+def _enable_option_switch(key: str, icon: str, prefix: str) -> SwitchDesc:
+    return SwitchDesc(
+        key=key,
+        icon=icon,
+        entity_category="config",
+        exists_fn=bool_option_exists(prefix),
+        rep_fn=lambda rep: option_value(rep.get("x.com.samsung.da.options"), prefix) == "Enable",
+        write_fn=_enable_option_write(prefix),
+    )
 
 
 DRYER_COURSE = Capability(
@@ -194,23 +210,23 @@ DRYER_COURSE = Capability(
         cycle_select(
             translation_key="dryer_cycle",
             icon="mdi:tumble-dryer",
-            table_href="/st/dryercourse/vs/0",
+            # AWM-M64 dryers (DV90F09F4SU2) report only AutoLinkCycle_<code>
+            # on /st/dryercourse and put the course table on /st/washercourse.
+            table_href=("/st/dryercourse/vs/0", "/st/washercourse/vs/0"),
             # Verbatim: an unknown code renders as-is instead of falling
             # into select._display's cosmetic camel-split (`3E` → `3 E`).
             display_fn=lambda value, resources: value,
         ),
         # DVE53BB8900TA3 reports door/panel lamp changes and accepts this while off.
         bool_option_light("drum_light", "mdi:lightbulb", "DrumLight"),
-        SwitchDesc(
-            key="damp_alert",
-            icon="mdi:bell-ring-outline",
-            entity_category="config",
-            exists_fn=bool_option_exists("MixedLoadBell"),
-            rep_fn=lambda rep: (
-                option_value(rep.get("x.com.samsung.da.options"), "MixedLoadBell") == "Enable"
-            ),
-            write_fn=_damp_alert_write,
-        ),
+        QUICK_DRIVE,
+        _enable_option_switch("damp_alert", "mdi:bell-ring-outline", "MixedLoadBell"),
+        # SeamlessControl keeps Smart Control on after a cycle. A TP6X_DRYER
+        # DV80M8214AW held each write across a reload and readback (#889).
+        # Both writes are unconfirmed on any other dryer, CoAP ones included,
+        # which offer them from the same tokens.
+        _enable_option_switch("stay_connect", "mdi:wifi-lock", "SeamlessControl"),
+        LAUNDRY_OUT_TIME,
         # Reports the active post-cycle tumble, distinct from the
         # wrinkle_prevent switch on /washer/vs/0 that arms it.
         BinarySensorDesc(
@@ -240,6 +256,12 @@ DRYER_COURSE = Capability(
     ),
 )
 
+
+def _is_tp1_21_board(resources) -> bool:
+    info = (resources or {}).get("/information/vs/0") or {}
+    return str(info.get("x.com.samsung.da.modelNum", "")).startswith("DA_WM_TP1_21_")
+
+
 DRYER_DIAGNOSIS = Capability(
     href="/diagnosis/vs/0",
     poll_tier="warm",
@@ -251,6 +273,21 @@ DRYER_DIAGNOSIS = Capability(
             device_class="enum",
             options=("ready",),
             value_fn=diagnosis_status,
+        ),
+        # The washer's button through dishwasher.DIAGNOSIS, on the board where
+        # a dryer serves the same /diagnosis/vs/0 (DV90DB7845GEU4, #1017). The
+        # sensor keeps its own key so existing entity IDs don't change.
+        ButtonDesc(
+            key="diagnosis_start",
+            field="",
+            payload="Start",
+            icon="mdi:play-circle-outline",
+            entity_category="diagnostic",
+            exists_fn=lambda rep, resources: _is_tp1_21_board(resources),
+            write_fn=lambda p, rep, href=None: (
+                ["diagnosis", "vs", "0"],
+                {"x.com.samsung.da.diagnosisStart": p},
+            ),
         ),
     ),
 )

@@ -39,6 +39,7 @@ REGISTRY = DeviceRegistry(
             dishwasher.DIAGNOSIS,
             airconditioner.CLIMATE,
             airconditioner.FOUR_WAY_FLAPS,
+            airconditioner.WIND_OSCILLATION,
             airconditioner.AIR_PURIFY,
             airconditioner.AUTO_CLEAN,
             airconditioner.AIR_FILTER,
@@ -90,6 +91,7 @@ REGISTRY = DeviceRegistry(
             # flag the EHS reports.
             airconditioner.INTERLOCK,
             ehs.AWAY_MODE,
+            airconditioner.OUTDOOR_TEMPERATURE,
             *airconditioner.COVERAGE,
         ]
     ),

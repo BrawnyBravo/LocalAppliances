@@ -38,6 +38,7 @@ from .common import normalize_temp_unit, parse_iso_utc
 _INDOOR_LENGTHS = (31, 36)
 _MAX_FLOW_LPM = 100
 _OUTDOOR_LENGTHS = (28,)
+_NO_READING = (0x00, 0xFF)
 
 # The log stops advancing while the unit is switched off (decoding guide,
 # "System Off Behaviour"), so an old sample would otherwise read as live. The
@@ -89,7 +90,10 @@ def _outdoor(decode):
 
 
 def _temp(offset: int):
-    return lambda b: float(b[offset] - 55)
+    # 0x00 and 0xFF are "no reading" (decoding guide): discharge byte 5 is
+    # 0xFF on about 1 in 5 SAC_EHS_MONO units and 0x00 on S905D3 units, which
+    # would otherwise read 200 °C and -55 °C.
+    return lambda b: None if b[offset] in _NO_READING else float(b[offset] - 55)
 
 
 def _i16(offset: int):
@@ -101,6 +105,10 @@ def _flow_rate(b: bytes) -> float | None:
     # Some boards also report the value scaled up by further powers of ten
     # (the MIM-H04EN dump in #682 reads 0x6D60) or 0x8000, so anything past
     # 100 L/min reads as unknown.
+    # A stopped pump (byte 8) reads 0 L/min; the all-zero corrupt copy shares
+    # byte 8 == 0 but has _NO_READING temperatures, so require sane ones (#832).
+    if b[8] == 0 and b[2] not in _NO_READING and b[3] not in _NO_READING:
+        return 0.0
     lpm = int.from_bytes(b[6:8], "big") / 10
     return lpm if lpm <= _MAX_FLOW_LPM else None
 

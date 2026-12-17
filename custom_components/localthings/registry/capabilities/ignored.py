@@ -30,6 +30,11 @@ IGNORED: list[Capability] = [
     # Device serial/model is read directly by the coordinator for HA device
     # identity, not modeled as an entity capability.
     Capability(href="/information/vs/0"),
+    # OCF identity, read by registry/identity.py. Never in /device/0, but an
+    # older release saved /oic/p into the offline snapshot (#1004).
+    Capability(href="/oic/d"),
+    Capability(href="/oic/p"),
+    Capability(href="/oic/res"),
     # Bixby voice assistant: feature negotiation, account provisioning
     # (Samsung account email, access tokens), terms-of-service state, and
     # enable/disable status.
@@ -153,6 +158,9 @@ IGNORED: list[Capability] = [
     # SmartThings built-in hub module state (onboarding flags, hub and
     # account IDs), issue #786 -- account plumbing, not appliance state.
     Capability(href="/sec/da/iotHub"),
+    # A misspelled copy of /remotectrl/vs/0 with the same flag, served next to
+    # it by a DA_WM_TP1_21_COMMON washer (WW90DG6U85LBU1, #1022).
+    Capability(href="/remotectrl/vsvs"),
 ]
 
 

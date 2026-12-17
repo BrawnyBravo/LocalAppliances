@@ -15,13 +15,14 @@ from __future__ import annotations
 import ipaddress
 import time
 import zlib
-from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Protocol
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID
 
 import cbor2
+from smartthings_local.errors import FragmentLimitTimeoutError
 from smartthings_local.protocol.auth import AuthenticationProvider
-from smartthings_local.protocol.dtls_session import DtlsCoapSession
+from smartthings_local.protocol.dtls_session import ConnectCancellation, DtlsCoapSession
 
 from .const import (
     CONF_DEVICE_TOKEN,
@@ -37,35 +38,61 @@ from .const import (
 )
 from .session import authentication_provider_from_entry, entry_endpoint
 
+if TYPE_CHECKING:
+    from .registry.mfl import HrefBackoff
 
-def local_source_port(host: str) -> int:
+# Ports for a host whose last octet another entry's host shares (#918): above
+# every last-octet port, up to the top of the range.
+_SHARED_OCTET_BASE = DTLS_LOCAL_PORT_BASE + 256
+_SHARED_OCTET_SPAN = 65536 - _SHARED_OCTET_BASE
+
+
+def earlier_hosts(entries: Iterable[Any], entry: Any = None) -> list[str]:
+    """The hosts of the config entries set up before `entry`, for
+    local_source_port; every entry's host when `entry` is None (a new one)."""
+
+    def _order(e: Any) -> tuple:
+        return (e.created_at, e.entry_id)
+
+    return [
+        e.data["host"]
+        for e in entries
+        if "host" in e.data
+        and (entry is None or (e.entry_id != entry.entry_id and _order(e) < _order(entry)))
+    ]
+
+
+def _octet_port(host: str) -> int:
+    try:
+        offset = int(ipaddress.IPv4Address(host)) & 0xFF
+    except (ipaddress.AddressValueError, ValueError):
+        offset = zlib.crc32(host.encode()) & 0xFF
+    return DTLS_LOCAL_PORT_BASE + offset
+
+
+def local_source_port(host: str, earlier: Iterable[str] = ()) -> int:
     """Deterministic UDP source port for this device's DTLS socket.
 
     This firmware's peer table has no cap, no idle timeout and no LRU, so
     reconnecting from a fresh ephemeral port each time leaves the old entry
     live and accumulates contexts. Reconnecting over an entry the device
     still holds destroys the stale peer instead, because a ClientHello is
-    not application data it can read (issue #486, correcting an earlier
-    RFC 6347 §4.2.8 rationale that does not apply to this stack). See
-    DTLS_LOCAL_PORT_BASE. Requires smartthings-local >= 0.1.1. Shared by the
-    coordinator and the config flow, so setup attempts land on the same peer
-    entry the entry's session later replaces (issue #504).
+    not application data it can read (issue #486). Shared by the coordinator
+    and the config flow, so setup attempts land on the same peer entry the
+    entry's session later replaces (issue #504).
 
-    Must stay unique per device on this host too. That used to be load-
-    bearing for demuxing: an unconnected socket handed every device's
-    datagrams to whichever recvfrom() happened to be listening on their
-    shared port. smartthings-local >= 0.1.3 connect()s its UDP socket
-    instead (see endpoint.py's open_connected_udp_socket), so the kernel
-    already filters incoming datagrams to each session's own resolved peer
-    -- but a distinct port per device keeps that guarantee from ever
-    depending on it, and keeps captures/logs unambiguous. Last IPv4 octet
-    as offset for the common case; a stable CRC32 fold otherwise.
+    The port is DTLS_LOCAL_PORT_BASE plus the last IPv4 octet (a CRC32 fold
+    for a hostname), and must be unique among this host's sessions: two
+    devices on one port broke each other's sessions every reconnect (#918).
+    `earlier` are the hosts of the entries set up before this one
+    (earlier_hosts); when one shares this host's port, this host takes a
+    CRC32-derived port above that range instead. Only the newer device of
+    a colliding pair moves, so adding a device never moves an existing one.
     """
-    try:
-        offset = int(ipaddress.IPv4Address(host)) & 0xFF
-    except (ipaddress.AddressValueError, ValueError):
-        offset = zlib.crc32(host.encode()) & 0xFF
-    return DTLS_LOCAL_PORT_BASE + offset
+    port = _octet_port(host)
+    if any(other != host and _octet_port(other) == port for other in earlier):
+        return _SHARED_OCTET_BASE + zlib.crc32(host.encode()) % _SHARED_OCTET_SPAN
+    return port
 
 
 class DecodeError(ValueError):
@@ -217,10 +244,14 @@ class DtlsTransport:
         auth: AuthenticationProvider | None = None,
         on_notification: Callable[[str, bytes], None] | None = None,
         local_port: int | None = None,
+        href_backoff: HrefBackoff | None = None,
     ) -> None:
         """`auth` is what an entry's session uses (session.py picks it);
         `cert_pem`/`key_pem` are the config flow's probe, which has no entry
-        yet. One or the other, as the library itself requires."""
+        yet. One or the other, as the library itself requires.
+
+        `href_backoff` is the coordinator's, for an entry on a fragment
+        length: an href in it answers 4.04 here without being asked."""
         self._host = host
         self._port = port
         self._cert_pem = cert_pem
@@ -229,9 +260,16 @@ class DtlsTransport:
         self._on_notification = on_notification
         self._local_port = local_port
         self._session: DtlsCoapSession | None = None
+        self._connect_cancel = ConnectCancellation()
         # /device/<n> paths that answered links and then a batch: asked for
         # the batch straight away from then on, one GET instead of two.
         self._batch_paths: set[tuple[str, ...]] = set()
+        self._href_backoff = href_backoff
+        # Set when a reply didn't fit the negotiated fragment length. The
+        # session is dead after that on the boards measured (#504), so later
+        # reads fail at once instead of each waiting out its timeout.
+        self.fragment_limit_hit = False
+        self.last_fragment_limit_href: str | None = None
 
     @property
     def host(self) -> str:
@@ -252,9 +290,20 @@ class DtlsTransport:
         if self._local_port is not None:
             kwargs["local_port"] = self._local_port
         session = DtlsCoapSession(self._host, self._port, **kwargs)
-        session.connect()
+        session.connect(cancel=self._connect_cancel)
         session.start_reader()
         self._session = session
+        self.fragment_limit_hit = False
+
+    @property
+    def negotiated_fragment_length(self) -> int | None:
+        """The fragment length in force on this session, or None."""
+        return self._session.negotiated_fragment_length if self._session is not None else None
+
+    def cancel_connect(self) -> None:
+        """End a handshake in progress at once; it raises SessionClosedError.
+        Safe from any thread."""
+        self._connect_cancel.set()
 
     def close(self) -> None:
         session, self._session = self._session, None
@@ -281,6 +330,50 @@ class DtlsTransport:
         """`max_payload_bytes` and `max_blocks` lift the library's Block2
         caps for this one read; only a user-run large read sets them."""
         session = self._live()
+        href = "/" + "/".join(path_segs)
+        if self.fragment_limit_hit:
+            raise TimeoutError("session lost to a reply over the fragment length")
+        # A Collection is left to the coordinator, which moves the entry to
+        # per-href reads when it keeps not fitting. /oic/* is identity and the
+        # liveness probe: a made-up answer there would pass a board that's off.
+        backoff = (
+            self._href_backoff
+            if not query
+            and not _is_device_collection(list(path_segs))
+            and list(path_segs[:1]) != ["oic"]
+            else None
+        )
+        if backoff is not None and backoff.blocked(href):
+            return 0x84, None
+        try:
+            code, body = self._read(
+                session,
+                path_segs,
+                timeout,
+                query,
+                max_payload_bytes=max_payload_bytes,
+                max_blocks=max_blocks,
+            )
+        except FragmentLimitTimeoutError:
+            self.fragment_limit_hit = True
+            self.last_fragment_limit_href = href
+            if backoff is not None:
+                backoff.failed(href)
+            raise
+        if backoff is not None and _is_success(code):
+            backoff.answered(href)
+        return code, body
+
+    def _read(
+        self,
+        session: DtlsCoapSession,
+        path_segs: Sequence[str],
+        timeout: float,
+        query: Sequence[str],
+        *,
+        max_payload_bytes: int | None,
+        max_blocks: int | None,
+    ) -> tuple[int, Any]:
         path = list(path_segs)
         # LCD_R18 collections (#597) and the R18_BIXBY wall unit's
         # UUID-prefixed collection return links unless asked for the batch.
@@ -339,6 +432,7 @@ def create_transport(
     *,
     on_notification: Callable[[str, bytes], None] | None = None,
     local_port: int | None = None,
+    href_backoff: HrefBackoff | None = None,
 ) -> Transport:
     """The transport an entry's appliance speaks.
 
@@ -366,4 +460,5 @@ def create_transport(
         auth=authentication_provider_from_entry(data),
         on_notification=on_notification,
         local_port=local_port,
+        href_backoff=href_backoff,
     )

@@ -15,6 +15,7 @@ from custom_components.localthings.registry.by_type import (
 from custom_components.localthings.registry.capabilities import tv
 from custom_components.localthings.registry.discovery import discover
 from custom_components.localthings.registry.entities import (
+    ButtonDesc,
     MediaPlayerDesc,
     RemoteDesc,
     SelectDesc,
@@ -266,10 +267,8 @@ def test_full_capture_reuses_plumbing_without_hiding_unsupported_controls():
     gaps = []
     bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
     assert sorted(gaps) == [
-        "/capability/weatherContents/main/0",
         "/sec/tv/launchnativeapp",
         "/sec/tv/remotecontrol",
-        "/sec/tv/switch/ambient",
     ]
     assert set(flatten(bound, resources)) == {
         "channel",
@@ -298,3 +297,154 @@ def test_tv_overrides_are_explicit_replacements_of_the_monitor_surface():
         assert TV.capabilities[cap.href] == [cap]
     with pytest.raises(ValueError, match="/sec/tv/nothing"):
         replacing([tv.PICTURE_MODE], [Capability(href="/sec/tv/nothing")])
+
+
+def test_the_uuid_nested_light_sensor_copy_is_covered_without_a_second_entity():
+    """ViewFinity S9 (#891): the light sensor's own SmartThings device repeats
+    /light/sensor/brightness/vs/0 under a per-unit UUID. The unprefixed copy
+    is the illuminance sensor; the nested one binds nothing."""
+    resources = _load_device("monitor_ls27c902p")
+    reg = registry_for("monitor")
+    gaps: list[str] = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert gaps == []
+    nested = [h for h in resources if h.startswith("/00000000-")]
+    assert len(nested) == 2
+    assert not [b for b in bound if b.href in nested]
+    assert [b.href for b in bound if b.desc.key == "illuminance"] == [
+        "/light/sensor/brightness/vs/0"
+    ]
+
+
+def test_the_frame_binds_an_ambient_mode_button():
+    """/sec/tv/switch/ambient enters Ambient Mode (The Frame 2021, #868)."""
+    reg = registry_for("tv")
+    resources = _load_device("tv_qn50ls03a_frame")
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities)
+    button = next(b for b in bound if b.desc.key == "ambient_mode")
+    assert isinstance(button.desc, ButtonDesc) and button.desc.write_only
+    assert button.desc.write_fn is not None
+    assert button.desc.write_fn("", resources[tv.HREF_AMBIENT]) == (
+        ["sec", "tv", "switch", "ambient"],
+        {"x.com.samsung.tv.requestor": "user"},
+    )
+
+    plain = _load_device("tv_ue50tu7172")
+    bound = discover(plain, reg.capabilities, reg.pattern_capabilities)
+    assert not any(b.desc.key == "ambient_mode" for b in bound)
+
+
+def test_the_un55du7200s_empty_and_utility_resources_are_covered():
+    """#895's reps, added to the UE50TU7172 capture: empty Q-Symphony and
+    energy resources, and utility demand response, bind with no entity."""
+    reg = registry_for("tv")
+    plain = _load_device("tv_ue50tu7172")
+    added = {
+        "/sec/tv/qsymphony": {"rt": ["x.com.samsung.vd.qsymphony"]},
+        "/energy/consumption/vs/0": {"rt": ["x.com.samsung.da.energyconsumption"]},
+        "/energy/demandResponseLoadControl/vs/0": {
+            "drlcType": 1,
+            "drlcLevel": 0,
+            "duration": 99999999,
+            "override": False,
+        },
+    }
+    resources = {**plain, **added}
+    gaps = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert not set(added) & set(gaps)
+    before = discover(plain, reg.capabilities, reg.pattern_capabilities)
+    assert set(flatten(bound, resources)) == set(flatten(before, plain))
+
+
+def test_the_qn85ds_energy_flags_and_art_switch_are_covered():
+    """#948's reps, added to the UE50TU7172 capture, bind with no entity."""
+    reg = registry_for("tv")
+    plain = _load_device("tv_ue50tu7172")
+    added = {
+        "/capability/custom.energyType/main/0": {
+            "rt": ["x.com.samsung.vd.custom.energyType"],
+            "energyType": "2.0",
+            "energySavingSupport": True,
+            "energySavingOperation": False,
+            "energySavingLevel": 1,
+            "supportedEnergySavingLevels": [1],
+        },
+        "/sec/tv/switch/art": {"rt": ["x.com.samsung.tv.on"], "x.com.samsung.tv.requestor": ""},
+    }
+    resources = {**plain, **added}
+    gaps = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert not set(added) & set(gaps)
+    before = discover(plain, reg.capabilities, reg.pattern_capabilities)
+    assert set(flatten(bound, resources)) == set(flatten(before, plain))
+
+
+def test_the_qn9ds_empty_weather_card_is_covered():
+    """#945: /capability/weatherContents reports only an empty id."""
+    reg = registry_for("tv")
+    plain = _load_device("tv_ue50tu7172")
+    href = "/capability/weatherContents/main/0"
+    resources = {**plain, href: {"rt": ["x.com.st.contents.weather"], "id": ""}}
+    gaps = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert href not in gaps
+    before = discover(plain, reg.capabilities, reg.pattern_capabilities)
+    assert set(flatten(bound, resources)) == set(flatten(before, plain))
+
+
+HREF_ENERGY_TYPE = "/capability/custom.energyType/main/0"
+
+
+def test_the_kq77sc95a_binds_every_href_and_shows_its_sound_output():
+    """KQ77SC95A: mediaOutput is a read-only sensor (writes answer 2.04 and
+    change nothing); custom.energyType is covered with no entity (#895)."""
+    reg = registry_for("tv")
+    resources = _load_device("tv_kq77sc95a")
+    gaps = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert gaps == []
+
+    sensor = next(b.desc for b in bound if b.desc.key == "sound_output")
+    assert isinstance(sensor, SensorDesc)
+    assert sensor.rep_fn is not None and sensor.extra_state_attributes_fn is not None
+    output = resources[tv.HREF_MEDIA_OUTPUT]
+    assert sensor.rep_fn(output) == "Arc Ultra(HDMI-eARC)"
+    assert sensor.extra_state_attributes_fn(output, resources) == {
+        "output_id": "RCV-1",
+        "output_type": "HDMI",
+        "outputs": ["TV 스피커", "Arc Ultra(HDMI-eARC)", "리시버 듣기(옵티컬)"],
+    }
+    assert flatten(bound, resources)["sound_output"] == "Arc Ultra(HDMI-eARC)"
+    assert HREF_ENERGY_TYPE in resources
+    assert not [b for b in bound if b.href == HREF_ENERGY_TYPE]
+
+
+def test_sound_output_falls_back_and_survives_malformed_rows():
+    sensor = next(c for c in tv.TV_REPLACES if c.href == tv.HREF_MEDIA_OUTPUT).entities[0]
+    assert isinstance(sensor, SensorDesc)
+    rep_fn, attrs = sensor.rep_fn, sensor.extra_state_attributes_fn
+    assert rep_fn is not None and attrs is not None
+    output = _load_device("tv_kq77sc95a")[tv.HREF_MEDIA_OUTPUT]
+    unlisted = {**output, "curMediaOutput": "RCV-9"}
+    assert rep_fn(unlisted) == "RCV-9"
+    assert attrs(unlisted, {})["output_type"] is None
+    assert rep_fn({"outputList": output["outputList"]}) is None
+    assert attrs({}, {}) == {"output_id": None, "output_type": None, "outputs": []}
+    messy = {
+        "outputList": ["x", {"id": "a"}, {"name": "B"}, {"id": "c", "name": 3}],
+        "curMediaOutput": "a",
+    }
+    assert rep_fn(messy) == "a"
+    assert attrs(messy, {})["outputs"] == ["B"]
+    assert rep_fn({"outputList": "bad", "curMediaOutput": "a"}) == "a"
+
+
+def test_the_monitor_binds_sound_output_like_the_tv():
+    """A Smart Monitor binds the TV's media surface (#936), sound output included."""
+    reg = registry_for("monitor")
+    resources = _load_device("monitor_ls32dm702")
+    gaps = []
+    bound = discover(resources, reg.capabilities, reg.pattern_capabilities, log=gaps.append)
+    assert tv.HREF_MEDIA_OUTPUT not in gaps
+    assert flatten(bound, resources)["sound_output"] == "스마트 모니터 스피커"

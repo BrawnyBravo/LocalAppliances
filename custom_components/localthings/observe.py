@@ -27,6 +27,9 @@ from .registry.capabilities.common import merge_options_field
 _LOGGER = logging.getLogger(__name__)
 
 REFRESH_INTERVAL_S = 6 * 3600.0
+# The thread exits as soon as its stop event is set unless a refresh is in
+# flight. It's a daemon, so one that outlives this simply dies with HA.
+REFRESH_JOIN_TIMEOUT_S = 5.0
 
 MODE_OBSERVE = "observe"
 MODE_POLL = "poll"
@@ -72,6 +75,28 @@ SUCCESS_FRACTION = 0.8
 # before it goes back on the sub-poll cadence. Two, so one missed notify
 # doesn't demote an href that otherwise pushes fine.
 STALE_SWEEPS_TO_FALLBACK = 2
+
+
+_ALARM_ITEMS_FIELD = "x.com.samsung.da.items"
+_ALARM_TIME_FIELD = "x.com.samsung.da.triggeredTime"
+
+
+def _without_alarm_times(rep: dict) -> dict:
+    """An alarms rep without its items' triggeredTime. An 8-unit MIM-H04N kit
+    re-stamps it every few seconds with no alarm change, so every sweep read
+    as a missed notify and forced a full hot/warm sub-poll each cycle."""
+    items = rep.get(_ALARM_ITEMS_FIELD)
+    if not isinstance(items, list):
+        return rep
+    return {
+        **rep,
+        _ALARM_ITEMS_FIELD: [
+            {k: v for k, v in item.items() if k != _ALARM_TIME_FIELD}
+            if isinstance(item, dict)
+            else item
+            for item in items
+        ],
+    }
 
 
 def _is_alarms_href(href: str) -> bool:
@@ -519,7 +544,10 @@ class ObserveManager:
             cached = self.cache.get(href)
             if cached is None:
                 continue
-            diff = _rep_diff(cached, sweep_resources[href])
+            swept = sweep_resources[href]
+            if _is_alarms_href(href):
+                cached, swept = _without_alarm_times(cached), _without_alarm_times(swept)
+            diff = _rep_diff(cached, swept)
             with self._notify_cond:
                 if not diff:
                     self._stale_sweeps.pop(href, None)
@@ -562,12 +590,18 @@ class ObserveManager:
         )
         self._refresh_thread.start()
 
-    def _stop_refresh_task(self) -> None:
+    def _stop_refresh_task(self) -> threading.Thread | None:
         if self._refresh_stop is not None:
             self._refresh_stop.set()
+        thread = self._refresh_thread
         self._refresh_thread = None
         self._refresh_task = None
         self._refresh_stop = None
+        return thread
 
     def close(self) -> None:
-        self._stop_refresh_task()
+        """Stop the refresh thread and wait for it. Blocks for as long as an
+        in-flight refresh takes, so call it off the event loop."""
+        thread = self._stop_refresh_task()
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(REFRESH_JOIN_TIMEOUT_S)

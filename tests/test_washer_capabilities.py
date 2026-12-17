@@ -7,6 +7,8 @@ fallback pairs and the energy meter in test_common_capabilities.py.
 
 from datetime import UTC
 
+import pytest
+
 from custom_components.localthings.registry.capabilities import washer
 from custom_components.localthings.registry.entities import SelectDesc, SwitchDesc
 from tests.conftest import _load_device
@@ -20,6 +22,21 @@ def _rep_by_href(cap, href):
 class TestWasherSettings:
     def test_href(self):
         assert washer.WASHER_SETTINGS.href == "/washer/vs/0"
+
+    def test_sub_polled_like_the_dryers(self):
+        """Panel changes to temperature and spin showed up to 30 s late on the
+        summary batch alone (#1040)."""
+        from custom_components.localthings.registry.by_type import washer as washer_registry
+        from custom_components.localthings.registry.discovery import discover
+
+        tiers = {}
+        discover(
+            _load_device("washer"),
+            washer_registry.REGISTRY.capabilities,
+            washer_registry.REGISTRY.pattern_capabilities,
+            tier_log=tiers.__setitem__,
+        )
+        assert tiers["/washer/vs/0"] == "warm"
 
     def test_wash_temperature_read(self):
         desc = next(
@@ -456,12 +473,13 @@ class TestWashOptionToggles:
 
     @staticmethod
     def _keys():
-        return ("bubble_soak", "pre_wash", "intensive")
+        return ("bubble_soak", "pre_wash", "intensive", "quick_drive")
 
     @staticmethod
     def _prefix(key):
         return {
             "bubble_soak": "BubbleSoak",
+            "quick_drive": "QuickDrive",
             "pre_wash": "PreWashSetting",
             "intensive": "IntensiveSetting",
         }[key]
@@ -1035,9 +1053,22 @@ class TestLaundryOutTime:
 
         assert _course_desc("laundry_out_time").rep_fn(rep) == "0"
 
-    def test_a_value_outside_the_four_intervals_binds_nothing(self):
-        """A onebody combo reports LaundryOutTime_158, which is not this."""
-        rep = {"x.com.samsung.da.options": ["LaundryOutTime_158"]}
+    def test_the_128_flag_is_masked_off(self):
+        """#871: a WW11DB8B95GBU4 set to 30 then read LaundryOutTime_158,
+        which is 30 with 128 added; it stays a 30-minute reminder."""
+        desc = _course_desc("laundry_out_time")
+        rep = {"x.com.samsung.da.options": ["Course_24", "LaundryOutTime_158"]}
+
+        assert desc.exists_fn(rep, {}) is True
+        assert desc.rep_fn(rep) == "30"
+        assert desc.write_fn("0", rep) == (
+            ["course", "vs", "0"],
+            {"x.com.samsung.da.options": ["LaundryOutTime_0"]},
+        )
+
+    @pytest.mark.parametrize("raw", ["45", "173", "Off", ""])
+    def test_a_value_outside_the_four_intervals_binds_nothing(self, raw):
+        rep = {"x.com.samsung.da.options": [f"LaundryOutTime_{raw}"]}
 
         assert _course_desc("laundry_out_time").exists_fn(rep, {}) is False
 
@@ -1138,3 +1169,49 @@ def test_wf8900b_spin_and_temperature_options_are_named():
     for key, options in (("spin_speed", spin), ("wash_temperature", temperature)):
         known = translated_states("select", key)
         assert all(_display(option, key) in known for option in options), key
+
+
+class TestTable02AppLockedDials:
+    """Dials the Samsung app greys out on a Table_02 course keep only their
+    live value, although the board's mask leaves two values for them."""
+
+    def test_wash_dry_locks_temperature_and_spin_but_not_rinses(self):
+        resources = _on_course(
+            "washer_ww90dg6u25le",
+            "36",
+            waterTemperature="Cold",
+            spinLevel="1400",
+            rinseCycles="2",
+        )
+
+        assert _settings("wash_temperature").options(resources) == ["Cold"]
+        assert _settings("spin_speed").options(resources) == ["1400"]
+        assert len(_settings("rinse_cycles").options(resources)) > 1
+
+    def test_drum_clean_locks_all_three_dials(self):
+        resources = _on_course(
+            "washer_ww90dg6u25le",
+            "29",
+            waterTemperature="60",
+            spinLevel="1200",
+            rinseCycles="2",
+        )
+
+        assert _settings("wash_temperature").options(resources) == ["60"]
+        assert _settings("spin_speed").options(resources) == ["1200"]
+        assert _settings("rinse_cycles").options(resources) == ["2"]
+
+    def test_drum_clean_reads_70_where_the_board_says_60(self):
+        resources = _on_course("washer_ww90dg6u25le", "29", waterTemperature="60")
+
+        assert _settings("wash_temperature").display_fn("60", resources) == "70"
+
+    def test_a_free_course_is_not_locked(self):
+        resources = _on_course("washer_ww90dg6u25le", "1B", waterTemperature="40")
+
+        assert len(_settings("wash_temperature").options(resources)) > 1
+
+    def test_another_course_table_is_not_locked(self):
+        resources = _ww6500("36", waterTemperature="40")
+
+        assert len(_settings("wash_temperature").options(resources)) > 1

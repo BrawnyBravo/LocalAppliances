@@ -219,6 +219,12 @@
       },
       "station_water_leak": {
         "name": "Waterlek station"
+      },
+      "uv_sterilization": {
+        "name": "UV-sterilisatie"
+      },
+      "energy_saving_active": {
+        "name": "Energiebesparing actief"
       }
     },
     "button": {
@@ -272,6 +278,9 @@
       },
       "pair_bluetooth": {
         "name": "Bluetooth koppelen"
+      },
+      "ambient_mode": {
+        "name": "Ambient-modus"
       },
       "screen_off": {
         "name": "Scherm uit"
@@ -338,6 +347,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light": {
+        "name": "Sfeerverlichting"
+      },
       "paired_hood_light": {
         "name": "Verlichting gekoppelde afzuigkap"
       },
@@ -369,6 +381,9 @@
       },
       "oven_setpoint": {
         "name": "Instelpunt"
+      },
+      "food_probe_target": {
+        "name": "Doeltemperatuur voedselsonde"
       },
       "paired_hood_shutoff_timer": {
         "name": "Uitschakeltimer gekoppelde afzuigkap"
@@ -402,6 +417,9 @@
       },
       "channel_level_center": {
         "name": "Centerniveau"
+      },
+      "channel_level_front": {
+        "name": "Niveau voor"
       },
       "channel_level_front_top": {
         "name": "Topniveau voor"
@@ -662,7 +680,10 @@
           "ad": "Overhemden/blouses",
           "ae": "Ondergoed",
           "af": "Truien",
-          "b0": "Accessoires"
+          "b0": "Accessoires",
+          "92": "Luchtverfrissing",
+          "b4": "Outdoorverzorging",
+          "95": "Tijdprogramma"
         }
       },
       "dryer_cycle_table_03": {
@@ -1430,6 +1451,14 @@
           "high": "Hoog"
         }
       },
+      "ambient_light_color": {
+        "name": "Kleur van de sfeerverlichting",
+        "state": {
+          "natural": "Natuurlijk",
+          "cool": "Koel",
+          "warm": "Warm"
+        }
+      },
       "audio_prompt_language": {
         "name": "Taal van spraakmeldingen",
         "state": {
@@ -1541,6 +1570,12 @@
           "intensive": "Intensief",
           "light": "Licht"
         }
+      },
+      "vertical_angle": {
+        "name": "Verticale lamelhoek"
+      },
+      "horizontal_angle": {
+        "name": "Horizontale lamelhoek"
       }
     },
     "sensor": {
@@ -2209,6 +2244,9 @@
       "installation_type": {
         "name": "Installatietype"
       },
+      "bluetooth_connection_type": {
+        "name": "Bluetooth-verbindingstype"
+      },
       "audio_codec": {
         "name": "Audiocodec"
       },
@@ -2248,6 +2286,30 @@
       },
       "robot_movement": {
         "name": "Beweging"
+      },
+      "robot_last_clean_start": {
+        "name": "Laatste reiniging gestart"
+      },
+      "robot_last_clean_elapsed": {
+        "name": "Duur van laatste reiniging"
+      },
+      "robot_last_clean_cells": {
+        "name": "Gereinigde cellen laatste reiniging"
+      },
+      "robot_last_clean_type": {
+        "name": "Type laatste reiniging"
+      },
+      "robot_last_clean_suction": {
+        "name": "Zuigkracht laatste reiniging"
+      },
+      "robot_last_clean_error": {
+        "name": "Fout laatste reiniging"
+      },
+      "robot_voice_feedback_language": {
+        "name": "Taal van spraakfeedback"
+      },
+      "robot_speaker_level": {
+        "name": "Luidsprekerniveau"
       },
       "oven_setpoint": {
         "name": "Instelpunt"
@@ -2320,6 +2382,31 @@
       },
       "battery_health": {
         "name": "Batterijconditie"
+      },
+      "deodorization_filter_usage": {
+        "name": "Gebruik geurfilter"
+      },
+      "deodorization_filter_status": {
+        "name": "Status geurfilter",
+        "state": {
+          "normal": "Normaal",
+          "wash": "Reinigen",
+          "replace": "Vervangen"
+        }
+      },
+      "dust_collector_filter_usage": {
+        "name": "Gebruik stofopvangfilter"
+      },
+      "dust_collector_filter_status": {
+        "name": "Status stofopvangfilter",
+        "state": {
+          "normal": "Normaal",
+          "wash": "Reinigen",
+          "replace": "Vervangen"
+        }
+      },
+      "uv_sterilization_type": {
+        "name": "Type UV-sterilisatie"
       }
     },
     "switch": {
@@ -2467,6 +2554,9 @@
       "lamp": {
         "name": "Lamp"
       },
+      "ambient_light_follows_power": {
+        "name": "Sfeerverlichting volgt voeding"
+      },
       "led_night_light": {
         "name": "Nachtverlichting deur-LED"
       },
@@ -2487,6 +2577,9 @@
       },
       "pre_wash": {
         "name": "Voorwas"
+      },
+      "quick_drive": {
+        "name": "QuickDrive"
       },
       "rapid_freezing": {
         "name": "Snelvriezen"
@@ -2578,8 +2671,17 @@
       "speed_booster": {
         "name": "Speed Booster"
       },
+      "hi_temp_wash": {
+        "name": "Wassen op hoge temperatuur"
+      },
+      "zone_booster": {
+        "name": "Zonebooster"
+      },
       "damp_alert": {
         "name": "Waarschuwing vochtige was"
+      },
+      "stay_connect": {
+        "name": "Verbonden blijven"
       },
       "extra_rinse": {
         "name": "Extra spoelen"
@@ -2628,6 +2730,9 @@
       },
       "robot_lighting": {
         "name": "Verlichting"
+      },
+      "ai_energy_mode": {
+        "name": "AI-energiemodus"
       }
     },
     "time": {
@@ -2714,20 +2819,24 @@
         "title": "Samsung-apparaat toevoegen",
         "description": "Voer het IP-adres van je Samsung-apparaat in. LocalThings stelt het automatisch in met een zelfondertekend certificaat; de meeste apparaten hebben verder niets nodig.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Voor apparaten die tijdens het instellen van wifi wegvallen. Het instellen probeert het al zelf na een verlopen handshake; vink aan om het meteen te gebruiken."
         }
       },
       "user_reuse": {
         "title": "Samsung-apparaat toevoegen",
         "description": "Voer het IP-adres van je Samsung-apparaat in. De CA-inloggegevens van een bestaand LocalThings-apparaat worden hergebruikt.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Voor apparaten die tijdens het instellen van wifi wegvallen. Het instellen probeert het al zelf na een verlopen handshake; vink aan om het meteen te gebruiken."
         }
       },
       "credential": {
@@ -2805,10 +2914,12 @@
         "title": "Apparaatadres wijzigen",
         "description": "Voer het huidige IP-adres van het apparaat in. De rest blijft ongewijzigd — de entiteiten, geschiedenis en automatiseringen blijven behouden.",
         "data": {
-          "host": "IP-adres"
+          "host": "IP-adres",
+          "use_max_fragment_length": "max_fragment_length gebruiken"
         },
         "data_description": {
-          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50)."
+          "host": "Het lokale IP-adres van je Samsung-apparaat (bijvoorbeeld 192.168.1.50).",
+          "use_max_fragment_length": "Aangevinkt: altijd gebruiken. Niet aangevinkt: eerst een gewone handshake, max_fragment_length alleen als die verloopt."
         }
       },
       "confirm_unknown_type": {
@@ -2832,6 +2943,14 @@
       "reconfigure_certificate": {
         "title": "Een nieuw apparaatcertificaat accepteren?",
         "description": "Het apparaat op {host} toonde een ander beveiligingscertificaat dan waarmee dit item is ingesteld. Er is nog niets naartoe verzonden.\n\nVastgelegd certificaat:\n{old_fingerprint}\n\nNu getoond certificaat:\n{new_fingerprint}\n\nGa alleen verder als je weet dat dit jouw apparaat is (bijvoorbeeld na een reparatie, reset of vervanging van de printplaat). Verzenden accepteert het nieuwe certificaat en stuurt het toegangstoken van dit item ernaartoe; sluit dit venster om het item ongewijzigd te laten."
+      },
+      "non_appliance_stack": {
+        "title": "Geen apparaat gevonden achter dit adres",
+        "description": "{host} antwoordde, maar alleen met een OCF-hulpdienst, niet met de eigen dienst van het apparaat. Samsung-apparaten draaien deze hulpdienst naast hun eigen dienst, en sommige laten in slaapstand of stand-by alleen de hulpdienst antwoorden. LocalThings heeft naar de eigen dienst van het apparaat gezocht en die niet gevonden. Meestal betekent dat een van deze dingen:\n\n- **Het apparaat staat in slaapstand of stand-by.** Wek het: zet de tv of soundbar aan, of raak het scherm of bedieningspaneel van het apparaat aan. Probeer het daarna binnen een minuut opnieuw.\n- **Home Assistant ziet het detectieverkeer van het apparaat niet.** Het moet in hetzelfde subnet en VLAN zitten. Een Home Assistant-container op een Docker-bridgenetwerk telt niet: gebruik hostnetwerk of een macvlan-netwerk.\n\nEen pre-shared key helpt hier niet. De hulpdienst weigert elke inloggegevens, dus de installatie moet eerst de eigen dienst van het apparaat bereiken.",
+        "menu_options": {
+          "retry_probe": "Opnieuw proberen",
+          "user": "Ander adres invoeren"
+        }
       }
     },
     "error": {
@@ -2840,7 +2959,7 @@
       "no_dtls_server": "De poorten in het bereik van de lokale API zijn bereikbaar op dat adres, maar niets daar beantwoordde een DTLS-handshake. Controleer of het IP-adres bij het apparaat hoort en niet bij een ander apparaat in je netwerk.",
       "exec_memory_denied": "Home Assistant mag geen uitvoerbaar geheugen aanmaken, dat de DTLS-bibliotheek nodig heeft voor haar callbacks, dus er kon zelfs geen handshake beginnen. Dit is een instelling op de Home Assistant-host, geen probleem met het apparaat. Zet bij een systemd-installatie MemoryDenyWriteExecute=no in de service-unit van Home Assistant (of verwijder de regel) en herstart de dienst. De SELinux-instelling deny_execmem en geharde kernels kunnen hetzelfde veroorzaken. Het Home Assistant-logboek bevat de exacte fout.",
       "appliance_no_dtls": "Dat adres is van een Samsung-apparaat — het heeft zich via het onversleutelde ontdekkingskanaal geïdentificeerd als {model} en {port} als zijn beveiligde poort opgegeven — maar daar is nooit een DTLS-handshake voltooid. Het adres is niet het probleem. Controleer of Afstandsbediening of een vergelijkbare instelling op het bedieningspaneel van het apparaat is uitgeschakeld, en bekijk het Home Assistant-logboek voor de exacte fout.",
-      "non_appliance_stack": "Er antwoordde iets op dat IP-adres, maar het meldde zich als een OCF-dienst die geen apparaat is. Sommige Samsung-apparaten draaien er een naast hun eigen dienst, en LocalThings vindt het apparaat daarachter alleen als Home Assistant in hetzelfde netwerksegment zit. Zet Home Assistant en het apparaat in hetzelfde subnet en VLAN en probeer het opnieuw.",
+      "non_appliance_stack": "Er antwoordde iets op dat IP-adres, maar alleen een OCF-hulpdienst, niet de eigen dienst van het apparaat. Staat het apparaat in slaapstand of stand-by, wek het dan en probeer het opnieuw. Anders moet Home Assistant in hetzelfde subnet en VLAN als het apparaat zitten, en niet op een Docker-bridgenetwerk.",
       "multiple_appliances": "Op dat IP-adres antwoordt meer dan één Samsung-apparaat, en LocalThings kan nog niet tussen ze kiezen. Meld het in de issuetracker van LocalAppliances en voeg het Home Assistant-logboek toe.",
       "handshake_timeout": "Het apparaat antwoordde op zijn lokale API-poort, maar voltooide de DTLS-handshake ook na een nieuwe poging niet. Probeer het opnieuw. Blijft het mislukken, dan maakt een herstart van het apparaat de verbindingen vrij die het nog vasthoudt; de exacte fout staat in het Home Assistant-logboek.",
       "cert_rejected": "Het apparaat heeft het certificaat geweigerd. Het CA-certificaat en de sleutel zijn waarschijnlijk niet van de AC14K_M-CA die dit apparaat vertrouwt, of ze horen niet bij elkaar. Het Home Assistant-logboek bevat de precieze alert die het apparaat stuurde.",
@@ -2852,6 +2971,7 @@
       "handshake_failed": "Het apparaat weigerde de DTLS-handshake om een reden die niets met het certificaat te maken heeft, hoogstwaarschijnlijk een protocol- of cipher-mismatch. Het Home Assistant-logboek bevat de precieze alert die het stuurde.",
       "cloud_unreachable": "Kon de cloudgateway van Samsung niet bereiken om de UUID op te halen die nodig is om het certificaat van dit apparaat aan te maken. Controleer de internettoegang van Home Assistant en probeer het opnieuw.",
       "unexpected_response": "Verbinding met het apparaat is gelukt, maar het gaf geen bruikbare apparaatbeschrijving terug. Mogelijk is het geen apparaat dat deze integratie ondersteunt. Het Home Assistant-logboek bevat wat het stuurde.",
+      "tv_in_standby": "De tv staat in stand-by. Zet hem aan en probeer het opnieuw.",
       "cannot_connect": "Kan geen verbinding maken met het apparaat. Controleer of het IP-adres klopt en of het apparaat aanstaat en met je netwerk is verbonden.",
       "invalid_ca": "Het CA-certificaat of de privésleutel kon niet worden geladen. Controleer of de PEM-inhoud juist is en of de sleutel bij het certificaat hoort.",
       "unknown": "Onverwachte fout. Raadpleeg de Home Assistant-logboeken voor meer informatie.",
@@ -2868,6 +2988,7 @@
       "already_in_progress": "De configuratie is al bezig",
       "reconfigure_successful": "Adres bijgewerkt",
       "no_entry_for_mac": "Geen enkel geconfigureerd apparaat bewaart dat MAC-adres",
+      "second_interface": "Een andere netwerkinterface van een geconfigureerd apparaat, dat nog steeds op zijn huidige adres antwoordt",
       "reauth_successful": "Het nieuwe apparaattoken werkt; het apparaat maakt opnieuw verbinding.",
       "reauth_unsupported": "Dit apparaat heeft hier geen inloggegevens om te vernieuwen. Reageert het niet meer, verwijder het dan en voeg het opnieuw toe."
     },
@@ -3028,8 +3149,14 @@
     "resource_href_required": {
       "message": "Een resource-href is vereist."
     },
+    "write_href_query": {
+      "message": "Een schrijfactie kan geen query bevatten: {href} heeft er een. Schrijf naar het pad zonder query."
+    },
     "bubble_soak_unavailable_for_cycle": {
       "message": "Bubble Soak is niet beschikbaar voor het geselecteerde programma."
+    },
+    "quick_drive_unavailable_for_cycle": {
+      "message": "QuickDrive is niet beschikbaar voor het geselecteerde programma."
     },
     "pre_wash_unavailable_for_cycle": {
       "message": "Voorwas is niet beschikbaar voor het geselecteerde programma."
@@ -3157,6 +3284,9 @@
     "remote_power_unavailable": {
       "message": "Aan/uit-bediening is niet beschikbaar voor dit apparaat"
     },
+    "tv_off": {
+      "message": "De tv staat uit. Zet hem eerst aan."
+    },
     "wake_on_lan_failed": {
       "message": "Kan Wake-on-LAN niet naar de tv sturen: {error}"
     },
@@ -3184,6 +3314,21 @@
     "notify_message_empty": {
       "message": "Het meldingsbericht is leeg."
     },
+    "audio_notification_unsupported": {
+      "message": "Dit apparaat kan geen audiomeldingen afspelen."
+    },
+    "audio_notification_media_type": {
+      "message": "De soundbar speelt audio af als melding (music, url of een audio/*-type), niet {media_type}."
+    },
+    "audio_notification_invalid_url": {
+      "message": "{url} is geen http(s)-link naar een audiobestand."
+    },
+    "audio_notification_conversion_failed": {
+      "message": "Kon de audio niet omzetten voor de soundbar: {error}"
+    },
+    "audio_notification_no_url": {
+      "message": "Home Assistant heeft geen lokale URL waar de soundbar de audio van kan downloaden. Stel de URL voor het lokale netwerk in via Instellingen > Systeem > Netwerk."
+    },
     "settings_unsupported": {
       "message": "Dit apparaat heeft geen bedienbaar tv-instellingenmenu."
     },
@@ -3198,6 +3343,9 @@
     },
     "wake_on_lan_no_route": {
       "message": "Kan Wake-on-LAN niet naar de tv sturen: geen netwerkroute naar {targets}."
+    },
+    "setpoint_not_adjustable": {
+      "message": "De warmtepomp accepteert in de huidige modus geen ingestelde temperatuur. Zet de zone op Verwarmen om er een in te stellen."
     }
   },
   "selector": {

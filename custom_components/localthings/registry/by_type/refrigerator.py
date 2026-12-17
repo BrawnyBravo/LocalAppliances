@@ -14,6 +14,40 @@ _FAMILY_HUB_SCREEN = (
     # The photo frame's content list: file ids, MIME types and expiry
     # times of the images the screen shows.
     Capability(href="/udo/contents/provider/vs/0"),
+    # Speaker volume (26K_REF_LCD_FHUB11.0, #960 and #961),
+    # a bare level with no range.
+    Capability(href="/audio/vs/0"),
+    # Whether the family memo board is supported, and over which transport.
+    Capability(href="/contents/familypost/vs/0"),
+    # A single "changed" flag for the AI food list.
+    Capability(href="/foodlist/ai/vs/0"),
+)
+
+# An air conditioner's resources that an RB38C674CSA's TP1X_REF_21K firmware
+# also serves (issue #975), every one at its idle default: humidity 0, wind,
+# air purification, auto clean and dust/odor sensors reading 0.
+_AC_TEMPLATE = tuple(
+    Capability(href=href)
+    for href in (
+        "/humidity/0",
+        "/humidity/vs/0",
+        "/mode/convenient/vs/0",
+        "/option/airpurify/vs/0",
+        "/option/autoclean/vs/0",
+        "/personality/presence/vs/0",
+        "/sensors/vs/0",
+        "/temperature/control/vs/0",
+        "/wind/direction/vs/0",
+        "/wind/strength/vs/0",
+    )
+)
+
+# The same firmware's oven template (issue #1014): an idle cook state with a
+# zero recipe and zero times, and a "connected" flag, on a fridge with no oven.
+_OVEN_TEMPLATE = (
+    Capability(href="/connected/vs/0"),
+    Capability(href="/operational/state/vs/0"),
+    Capability(href="/oven/vs/0"),
 )
 
 REGISTRY = DeviceRegistry(
@@ -22,6 +56,11 @@ REGISTRY = DeviceRegistry(
         [
             *ignored.IGNORED,
             *_FAMILY_HUB_SCREEN,
+            *_AC_TEMPLATE,
+            *_OVEN_TEMPLATE,
+            # A kimchi fridge's list of racks it can scan barcodes into
+            # (issue #1008), static and with no scan state.
+            Capability(href="/barcode/kimchi/vs/0"),
             *common.UNIVERSAL,
             *common.POWER,
             fridge.STATUS_LOCK,

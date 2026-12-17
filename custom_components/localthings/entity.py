@@ -19,12 +19,17 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import LocalThingsCoordinator
-from .registration import binding, bound_id
+from .registration import binding, bound_id, by_id, is_included
 
 # Tests import it from here, where it lived before registration.py.
 from .registration import is_included as _is_included  # noqa: F401
 from .registry.adapter import _key
 from .registry.discovery import BoundEntity, _snake_to_title
+
+
+def entity_unique_id(device_key: str, bound: BoundEntity) -> str:
+    """Return the stable entity registry identity for a bound entity."""
+    return f"{DOMAIN}_{device_key}_{_key(bound)}"
 
 
 def async_add_bound_entities(
@@ -72,7 +77,10 @@ def async_add_bound_entities(
     def _new() -> list[Entity]:
         if seen[0] != coordinator.registration.generation:
             seen[0] = coordinator.registration.generation
-            current = {bound_id(b): b for b in coordinator.bound if select(b)}
+            current = by_id(
+                (b for b in coordinator.bound if select(b)),
+                lambda b: is_included(b, coordinator) or is_included(b, coordinator, live=True),
+            )
             _rebind(current)
             candidates = [b for ident, b in current.items() if ident not in added]
             pending[:] = [b for b in candidates if b.desc.dynamic_presence]
@@ -232,7 +240,7 @@ class LocalThingsEntity(CoordinatorEntity[LocalThingsCoordinator]):
         self._bound = bound
         self._bound_id = bound_id(bound)
         self._state_key = _key(bound)
-        self._attr_unique_id = f"{DOMAIN}_{coordinator.device_key}_{self._state_key}"
+        self._attr_unique_id = entity_unique_id(coordinator.device_key, bound)
         if bound.desc.translation_placeholders is not None:
             self._attr_translation_placeholders = dict(bound.desc.translation_placeholders)
         elif bound.desc.use_instance_name:
@@ -288,7 +296,11 @@ class LocalThingsEntity(CoordinatorEntity[LocalThingsCoordinator]):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.provides(self._bound, self._bound_id)
+        return (
+            super().available
+            and not self.coordinator.av.unreachable()
+            and self.coordinator.provides(self._bound, self._bound_id)
+        )
 
     @property
     def _resources(self) -> dict:
